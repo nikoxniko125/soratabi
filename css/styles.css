@@ -234,7 +234,8 @@ a {
 .header-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -306,17 +307,20 @@ a {
   border-radius: var(--radius-pill);
   border: 1.5px solid var(--border);
   min-width: 0;
+  max-width: 340px;
+  flex: 1;
 }
 
 .trip-select {
   border: none;
   background: transparent;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--text-primary);
   cursor: pointer;
   outline: none;
-  max-width: 220px;
+  min-width: 0;
+  flex: 1;
   text-overflow: ellipsis;
 }
 
@@ -556,7 +560,43 @@ a {
 .pane-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 16px 84px;
+  padding: 14px 16px 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+#pane-content {
+  flex: 1;
+}
+
+/* ================= BOTTOM SETTINGS & EXPORT FOOTER ================= */
+.pane-footer {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1.5px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pane-footer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pane-footer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pane-footer-meta .save-badge {
+  padding: 0;
 }
 
 /* ================= DAY STRIP ================= */
@@ -644,6 +684,7 @@ a {
 
 .day-title-input {
   flex: 1;
+  min-width: 0;
   border: 1.5px solid transparent;
   border-radius: var(--radius-sm);
   padding: 5px 10px;
@@ -1773,12 +1814,31 @@ a {
 }
 
 @media (max-width: 900px) {
-  .brand-text-wrap, .save-badge {
+  .app-header {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .brand-text-wrap {
     display: none;
   }
 
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .trip-switcher {
+    max-width: none;
+    padding: 3px 4px 3px 10px;
+  }
+
+  .pane-scroll {
+    padding-bottom: 92px;
+  }
+
   .app-workspace {
-    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
   }
 
   .left-pane {
@@ -1803,29 +1863,32 @@ a {
   .mobile-view-switch {
     display: flex;
     position: fixed;
-    bottom: 16px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
     z-index: 600;
-    background: #233b5d;
+    background: rgba(35, 59, 93, 0.94);
+    backdrop-filter: blur(8px);
     padding: 4px;
     border-radius: var(--radius-pill);
     box-shadow: var(--shadow-lg);
     gap: 4px;
+    white-space: nowrap;
   }
 
   .mobile-switch-btn {
     border: none;
     background: transparent;
     color: #d6e2f0;
-    padding: 8px 16px;
+    padding: 7px 14px;
     border-radius: var(--radius-pill);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     cursor: pointer;
+    white-space: nowrap;
   }
 
   .mobile-switch-btn.active {
@@ -1834,7 +1897,7 @@ a {
   }
 
   .map-selected-card {
-    bottom: 72px;
+    bottom: 68px;
     right: 16px;
   }
 }
