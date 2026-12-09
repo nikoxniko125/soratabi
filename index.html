@@ -54,22 +54,8 @@
     </div>
 
     <div class="header-right">
-      <div class="save-badge" id="save-badge" title="所有變更會自動儲存在你的瀏覽器本地空間">
-        <span class="save-dot"></span>
-        <span>已自動儲存</span>
-      </div>
-
       <button id="btn-theme-toggle" class="btn btn-icon" title="切換深色／淺色模式" aria-label="切換深色或淺色模式">
         <span class="icon icon-sm" id="theme-icon" data-icon="moon"></span>
-      </button>
-
-      <button id="btn-api-settings" class="api-status-btn" title="設定 Google Maps API Key">
-        <span id="api-status-text">免 Key 模式 · Google Maps 設定</span>
-      </button>
-
-      <button id="btn-export" class="btn btn-sm" title="匯出、列印或備份行程">
-        <span class="icon icon-sm" data-icon="share"></span>
-        <span>匯出 / 分享</span>
       </button>
     </div>
   </header>
@@ -99,7 +85,28 @@
         </button>
       </nav>
 
-      <div class="pane-scroll" id="pane-content"></div>
+      <div class="pane-scroll">
+        <div id="pane-content"></div>
+
+        <footer class="pane-footer" aria-label="地圖設定與匯出">
+          <div class="pane-footer-actions">
+            <button id="btn-api-settings" class="api-status-btn" title="設定 Google Maps API Key">
+              <span id="api-status-text">免 Key 模式 · Google Maps 設定</span>
+            </button>
+            <button id="btn-export" class="btn btn-sm" title="匯出、列印或備份行程">
+              <span class="icon icon-sm" data-icon="share"></span>
+              <span>匯出 / 分享</span>
+            </button>
+          </div>
+          <div class="pane-footer-meta">
+            <span>空旅・SoraTabi</span>
+            <div class="save-badge" id="save-badge" title="所有變更會自動儲存在你的瀏覽器本地空間">
+              <span class="save-dot"></span>
+              <span>已自動儲存</span>
+            </div>
+          </div>
+        </footer>
+      </div>
     </aside>
 
     <!-- RIGHT PANEL: DUAL-MODE MAP -->
