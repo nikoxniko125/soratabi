@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>空旅・SoraTabi — 可愛日系行程規劃與地圖助手</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#FAF5EC" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="空旅 SoraTabi" />
+  <link rel="icon" type="image/png" href="./assets/soratabi-icon.png" />
+  <link rel="apple-touch-icon" href="./assets/soratabi-icon.png" />
+
+  <!-- Cute Rounded Japanese Fonts (Zen Maru Gothic + M PLUS Rounded 1c) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet (for instant No-API-Key interactive route map) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand-mark">
+        <div class="brand-logo" id="brand-logo">
+          <img src="./assets/soratabi-icon.png" alt="空旅・SoraTabi 圖示" class="brand-logo-img" />
+        </div>
+        <div class="brand-text-wrap">
+          <span class="brand-text">空旅・SoraTabi</span>
+          <span class="brand-stamp" aria-hidden="true">旅</span>
+        </div>
+      </div>
+
+      <div class="trip-switcher">
+        <select id="trip-select" class="trip-select" aria-label="切換旅程"></select>
+        <button id="btn-new-trip" class="btn btn-sm btn-primary" title="建立新旅程">＋ 新旅程</button>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="save-badge" id="save-badge" title="所有變更會自動儲存在你的瀏覽器本地空間">
+        <span class="save-dot"></span>
+        <span>已自動儲存</span>
+      </div>
+
+      <button id="btn-theme-toggle" class="btn btn-icon" title="切換深色／淺色模式" aria-label="切換深色或淺色模式">
+        <span class="icon icon-sm" id="theme-icon" data-icon="moon"></span>
+      </button>
+
+      <button id="btn-api-settings" class="api-status-btn" title="設定 Google Maps API Key">
+        <span id="api-status-text">免 Key 模式 · Google Maps 設定</span>
+      </button>
+
+      <button id="btn-export" class="btn btn-sm" title="匯出、列印或備份行程">
+        <span class="icon icon-sm" data-icon="share"></span>
+        <span>匯出 / 分享</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN SPLIT WORKSPACE -->
+  <main class="app-workspace" id="app-workspace">
+    <!-- LEFT PANEL: ITINERARY, BUDGET, CHECKLIST, NOTES -->
+    <aside class="left-pane">
+      <div class="trip-hero" id="trip-hero"></div>
+
+      <nav class="section-tabs" id="section-tabs" aria-label="功能分頁">
+        <button class="section-tab active" data-tab="itinerary">
+          <span class="icon icon-sm" data-icon="calendar"></span>
+          <span>行程表</span>
+        </button>
+        <button class="section-tab" data-tab="budget">
+          <span class="icon icon-sm" data-icon="wallet"></span>
+          <span>預算</span>
+        </button>
+        <button class="section-tab" data-tab="checklist">
+          <span class="icon icon-sm" data-icon="checkSquare"></span>
+          <span>清單</span>
+        </button>
+        <button class="section-tab" data-tab="notes">
+          <span class="icon icon-sm" data-icon="fileText"></span>
+          <span>筆記</span>
+        </button>
+      </nav>
+
+      <div class="pane-scroll" id="pane-content"></div>
+    </aside>
+
+    <!-- RIGHT PANEL: DUAL-MODE MAP -->
+    <section class="map-pane" aria-label="地圖視圖">
+      <!-- Floating Top Map Controls -->
+      <div class="map-topbar">
+        <div class="segmented-control" role="tablist">
+          <button class="seg-btn active" id="btn-view-interactive" data-map-view="interactive">
+            <span class="icon icon-sm" data-icon="route"></span>
+            <span id="label-interactive-map">互動路線地圖</span>
+          </button>
+          <button class="seg-btn" id="btn-view-embed" data-map-view="embed">
+            <span class="icon icon-sm" data-icon="mapPin"></span>
+            <span>Google Maps 嵌入</span>
+          </button>
+        </div>
+
+        <div class="map-tools-group" id="interactive-map-tools">
+          <button class="map-pill-btn" id="btn-tile-style" title="切換底圖樣式（標準地圖 / 清爽街道 / 衛星地圖）">
+            <span class="icon icon-sm" data-icon="map"></span>
+            <span id="label-tile-style">標準地圖</span>
+          </button>
+          <button class="map-pill-btn" id="btn-toggle-all-days" title="切換只看今日或顯示全部日子景點">
+            <span class="icon icon-sm" data-icon="layers"></span>
+            <span id="label-day-scope">只看今日</span>
+          </button>
+          <button class="map-pill-btn" id="btn-pick-location" title="點擊地圖任意位置即可新增景點">
+            <span class="icon icon-sm" data-icon="crosshair"></span>
+            <span>點地圖加景點</span>
+          </button>
+          <button class="map-pill-btn" id="btn-fit-bounds" title="自動縮放以顯示所有標記">
+            <span class="icon icon-sm" data-icon="maximize"></span>
+            <span>全覽</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pick Mode Hint Banner -->
+      <div class="pick-mode-banner hidden" id="pick-mode-banner">
+        <span>📍 請喺地圖上點擊你想加入嘅位置</span>
+        <button class="btn btn-sm" id="btn-cancel-pick" style="padding:3px 8px;">取消</button>
+      </div>
+
+      <!-- Map Containers -->
+      <div id="leaflet-map" class="map-canvas"></div>
+      <div id="google-map" class="map-canvas hidden"></div>
+      <div class="embed-wrap hidden" id="google-embed-wrap">
+        <div class="embed-banner" id="embed-banner"></div>
+        <iframe
+          id="google-embed-iframe"
+          class="embed-iframe"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+          title="Google Maps 嵌入預覽"
+        ></iframe>
+      </div>
+
+      <!-- Floating Selected Stop Card -->
+      <div class="map-selected-card hidden" id="map-selected-card"></div>
+    </section>
+  </main>
+
+  <!-- MOBILE VIEW SWITCHER -->
+  <div class="mobile-view-switch" id="mobile-view-switch">
+    <button class="mobile-switch-btn active" data-mobile-view="list">
+      <span class="icon icon-sm" data-icon="calendar"></span>
+      <span>行程內容</span>
+    </button>
+    <button class="mobile-switch-btn" data-mobile-view="map">
+      <span class="icon icon-sm" data-icon="map"></span>
+      <span>地圖視圖</span>
+    </button>
+  </div>
+
+  <!-- MODAL ROOT -->
+  <div id="modal-root"></div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- PRINT SHEET (visible only when printing / exporting PDF) -->
+  <div id="print-sheet"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

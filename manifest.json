@@ -1,0 +1,26 @@
+{
+  "name": "空旅・SoraTabi — 可愛日系行程規劃與地圖助手",
+  "short_name": "空旅 SoraTabi",
+  "description": "可愛日系風旅遊行程規劃 App，支援互動路線地圖、Google Maps 嵌入、澳門幣匯率自動換算與 Apple / Google / 高德 / 百度第三方導航。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FAF5EC",
+  "theme_color": "#FAF5EC",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "./assets/soratabi-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/soratabi-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
