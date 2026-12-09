@@ -406,8 +406,9 @@ export function generateShareableText(trip, homeCurrency = 'MOP', rates = DEFAUL
         if (stop.address) lines.push(`   📍 ${stop.address}`);
         if (stop.notes) lines.push(`   📝 ${stop.notes}`);
         if (stop.cost > 0) {
-          const conv = formatConvertedBadge(stop.cost, trip.currency, homeCurrency, rates);
-          lines.push(`   💰 ${formatMoney(stop.cost, trip.currency)}${conv ? ` (${conv})` : ''}`);
+          const stopCur = stop.costCurrency || trip.currency;
+          const conv = formatConvertedBadge(stop.cost, stopCur, homeCurrency, rates);
+          lines.push(`   💰 ${formatMoney(stop.cost, stopCur)}${conv ? ` (${conv})` : ''}`);
         }
         if (sIdx < day.stops.length - 1) {
           const modeKey = normalizeTransportMode(stop.transportToNext);

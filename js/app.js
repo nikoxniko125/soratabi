@@ -212,11 +212,17 @@ function renderTripHero() {
   if (!trip) return;
 
   const totalStops = trip.days.reduce((sum, d) => sum + d.stops.length, 0);
-  const stopCost = trip.days.reduce((s, d) => s + d.stops.reduce((a, st) => a + (Number(st.cost) || 0), 0), 0);
-  const extraCost = (trip.expenses || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const totalSpent = stopCost + extraCost;
   const homeCurrency = store.settings.homeCurrency || 'MOP';
   const rates = store.settings.exchangeRates;
+  const stopCost = trip.days.reduce(
+    (s, d) => s + d.stops.reduce((a, st) => a + convertCurrency(Number(st.cost) || 0, st.costCurrency || trip.currency, trip.currency, rates), 0),
+    0
+  );
+  const extraCost = (trip.expenses || []).reduce(
+    (s, e) => s + convertCurrency(Number(e.amount) || 0, e.currency || trip.currency, trip.currency, rates),
+    0
+  );
+  const totalSpent = stopCost + extraCost;
   const convertedTotal = formatConvertedBadge(totalSpent, trip.currency, homeCurrency, rates);
   const startLabel = getDayDateLabel(trip.startDate, 0);
   const endLabel = getDayDateLabel(trip.startDate, Math.max(0, trip.days.length - 1));
@@ -386,8 +392,9 @@ function renderItineraryTab() {
             `;
           }
 
+          const stopCur = stop.costCurrency || trip.currency;
           const stopConverted = stop.cost > 0
-            ? formatConvertedBadge(stop.cost, trip.currency, store.settings.homeCurrency || 'MOP', store.settings.exchangeRates)
+            ? formatConvertedBadge(stop.cost, stopCur, store.settings.homeCurrency || 'MOP', store.settings.exchangeRates)
             : '';
 
           return `
@@ -405,7 +412,7 @@ function renderItineraryTab() {
                   <div class="stop-header-meta">
                     ${stop.startTime ? `<span class="stop-time-pill"><span class="icon icon-sm">${ICONS.clock}</span>${escapeHtml(stop.startTime)}${endTime ? `–${endTime}` : ''} · ${formatDuration(stop.duration)}</span>` : ''}
                     <span class="stop-cat-pill" style="color:${cat.color};background:${cat.bg}">${cat.emoji} ${cat.label}</span>
-                    ${stop.cost > 0 ? `<span class="stop-cost-pill">${formatMoney(stop.cost, trip.currency)}${stopConverted ? ` · ${stopConverted}` : ''}</span>` : ''}
+                    ${stop.cost > 0 ? `<span class="stop-cost-pill">${formatMoney(stop.cost, stopCur)}${stopConverted ? ` · ${stopConverted}` : ''}</span>` : ''}
                   </div>
                   <h4 class="stop-name">${escapeHtml(stop.name)}</h4>
                   ${stop.address ? `<div class="stop-address"><span class="icon icon-sm">${ICONS.mapPin}</span>${escapeHtml(stop.address)}</div>` : ''}
@@ -704,27 +711,32 @@ function renderBudgetTab() {
     other: 'other',
   };
 
+  const homeCurrency = store.settings.homeCurrency || 'MOP';
+  const rates = store.settings.exchangeRates;
+
   const totalsByCat = {};
   Object.keys(EXPENSE_CATEGORIES).forEach((k) => (totalsByCat[k] = 0));
 
   let stopsTotal = 0;
   trip.days.forEach((d) => {
     d.stops.forEach((s) => {
-      const c = Number(s.cost) || 0;
-      if (c > 0) {
-        stopsTotal += c;
+      const raw = Number(s.cost) || 0;
+      if (raw > 0) {
+        const inTripCur = convertCurrency(raw, s.costCurrency || trip.currency, trip.currency, rates);
+        stopsTotal += inTripCur;
         const cat = stopToExpCat[s.category] || 'other';
-        totalsByCat[cat] += c;
+        totalsByCat[cat] += inTripCur;
       }
     });
   });
 
   let extraTotal = 0;
   (trip.expenses || []).forEach((exp) => {
-    const c = Number(exp.amount) || 0;
-    extraTotal += c;
+    const raw = Number(exp.amount) || 0;
+    const inTripCur = convertCurrency(raw, exp.currency || trip.currency, trip.currency, rates);
+    extraTotal += inTripCur;
     const cat = totalsByCat[exp.category] != null ? exp.category : 'other';
-    totalsByCat[cat] += c;
+    totalsByCat[cat] += inTripCur;
   });
 
   const grandTotal = stopsTotal + extraTotal;
@@ -732,8 +744,6 @@ function renderBudgetTab() {
   const pct = target > 0 ? Math.min(100, Math.round((grandTotal / target) * 100)) : 0;
   const isOver = target > 0 && grandTotal > target;
 
-  const homeCurrency = store.settings.homeCurrency || 'MOP';
-  const rates = store.settings.exchangeRates;
   const needsConvert = trip.currency !== homeCurrency;
   const grandConverted = formatConvertedBadge(grandTotal, trip.currency, homeCurrency, rates);
   const targetConverted = target > 0 ? formatConvertedBadge(target, trip.currency, homeCurrency, rates) : '';
@@ -780,7 +790,8 @@ function renderBudgetTab() {
   const expensesHtml = (trip.expenses || [])
     .map((e) => {
       const meta = EXPENSE_CATEGORIES[e.category] || EXPENSE_CATEGORIES.other;
-      const conv = formatConvertedBadge(e.amount, trip.currency, homeCurrency, rates);
+      const expCur = e.currency || trip.currency;
+      const conv = formatConvertedBadge(e.amount, expCur, homeCurrency, rates);
       return `
         <div class="expense-item">
           <div>
@@ -789,7 +800,7 @@ function renderBudgetTab() {
           </div>
           <div style="display:flex;align-items:center;gap:8px;text-align:right;">
             <div>
-              <strong>${formatMoney(e.amount, trip.currency)}</strong>
+              <strong>${formatMoney(e.amount, expCur)}</strong>
               ${conv ? `<div class="converted-sub" style="margin:0;">${conv}</div>` : ''}
             </div>
             <button class="stop-mini-btn danger" data-del-expense="${e.id}" title="刪除">
@@ -800,6 +811,10 @@ function renderBudgetTab() {
       `;
     })
     .join('') || `<p style="font-size:12.5px;color:var(--text-muted);margin:0;">可新增機票、酒店、Wi-Fi 卡等固定開支。</p>`;
+
+  const expCurOpts = Object.entries(CURRENCIES)
+    .map(([k]) => `<option value="${k}" ${k === trip.currency ? 'selected' : ''}>${k}</option>`)
+    .join('');
 
   els.paneContent.innerHTML = `
     <div class="budget-summary-card">
@@ -861,11 +876,12 @@ function renderBudgetTab() {
     </div>
 
     <div class="card-box">
-      <h3 class="card-box-title"><span>固定 / 額外開支記錄 (${trip.currency})</span></h3>
-      <form id="form-add-expense" style="display:grid;grid-template-columns:1fr 110px;gap:8px;margin-bottom:12px;">
-        <input class="form-input" name="title" placeholder="項目名稱（如：機票、船飛、酒店）" required />
-        <input class="form-input" name="amount" type="number" min="0" placeholder="金額" required />
-        <select class="form-select" name="category">
+      <h3 class="card-box-title"><span>固定 / 額外開支記錄（支援多幣別）</span></h3>
+      <form id="form-add-expense" style="display:grid;grid-template-columns:1fr 82px 92px;gap:7px;margin-bottom:12px;">
+        <input class="form-input" name="title" placeholder="項目（如：機票、酒店）" required />
+        <select class="form-select" name="currency" aria-label="開支貨幣" style="padding:8px 6px;">${expCurOpts}</select>
+        <input class="form-input" name="amount" type="number" min="0" step="any" placeholder="金額" required />
+        <select class="form-select" name="category" style="grid-column:1 / 3;">
           ${Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => `<option value="${k}">${v.emoji} ${v.label}</option>`).join('')}
         </select>
         <button class="btn btn-primary" type="submit">＋ 記一筆</button>
@@ -912,6 +928,7 @@ function renderBudgetTab() {
     store.addExpense({
       title: fd.get('title'),
       amount: fd.get('amount'),
+      currency: fd.get('currency'),
       category: fd.get('category'),
       note: '',
     });
@@ -1094,6 +1111,11 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
     .map(([k, v]) => `<option value="${k}" ${k === curTransport ? 'selected' : ''}>${v.emoji} ${v.label}</option>`)
     .join('');
 
+  const curCostCurrency = data.costCurrency || trip.currency || 'MOP';
+  const costCurrencyOpts = Object.entries(CURRENCIES)
+    .map(([k, v]) => `<option value="${k}" ${k === curCostCurrency ? 'selected' : ''}>${v.label}</option>`)
+    .join('');
+
   openModal(
     mode === 'edit' ? '編輯景點行程' : '新增景點到行程',
     `
@@ -1146,11 +1168,18 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
           </div>
 
           <div class="form-field">
-            <label class="form-label">預計花費 (${trip.currency})</label>
-            <input class="form-input" name="cost" type="number" min="0" value="${Number(data.cost) || 0}" />
+            <label class="form-label">預計花費</label>
+            <input class="form-input" id="stop-cost-input" name="cost" type="number" min="0" step="any" value="${Number(data.cost) || 0}" />
           </div>
 
           <div class="form-field">
+            <label class="form-label">花費貨幣</label>
+            <select class="form-select" id="stop-currency-select" name="costCurrency">${costCurrencyOpts}</select>
+          </div>
+
+          <div class="form-field full" id="stop-cost-preview" style="margin-top:-6px;font-size:12px;font-weight:600;color:var(--brand);"></div>
+
+          <div class="form-field full">
             <label class="form-label">前往下一站交通方式</label>
             <select class="form-select" name="transportToNext">${transportOptions}</select>
           </div>
@@ -1172,6 +1201,26 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
   const mSearch = document.getElementById('modal-place-search');
   const mDrop = document.getElementById('modal-search-dropdown');
   const form = document.getElementById('stop-form');
+  const costInput = document.getElementById('stop-cost-input');
+  const costCurSel = document.getElementById('stop-currency-select');
+  const costPreview = document.getElementById('stop-cost-preview');
+
+  const updateCostPreview = () => {
+    if (!costPreview) return;
+    const val = Number(costInput?.value) || 0;
+    const cur = costCurSel?.value || trip.currency;
+    const home = store.settings.homeCurrency || 'MOP';
+    if (val > 0 && cur !== home) {
+      const badge = formatConvertedBadge(val, cur, home, store.settings.exchangeRates);
+      costPreview.textContent = `💱 自動換算（${home}）：${badge}`;
+    } else {
+      costPreview.textContent = '';
+    }
+  };
+  costInput?.addEventListener('input', updateCostPreview);
+  costCurSel?.addEventListener('change', updateCostPreview);
+  updateCostPreview();
+
   let timer = null;
 
   mSearch?.addEventListener('input', (e) => {
@@ -1223,6 +1272,7 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
       lat: fd.get('lat') !== '' ? Number(fd.get('lat')) : null,
       lng: fd.get('lng') !== '' ? Number(fd.get('lng')) : null,
       cost: Number(fd.get('cost')) || 0,
+      costCurrency: fd.get('costCurrency') || trip.currency || 'MOP',
       transportToNext: normalizeTransportMode(fd.get('transportToNext')),
       notes: fd.get('notes'),
     };
@@ -1607,7 +1657,7 @@ function buildPrintSheet(trip) {
                 <div class="print-stop">
                   <strong>${si + 1}. ${escapeHtml(s.name)}</strong>
                   ${s.startTime ? ` <span style="color:#475569;">(${s.startTime}${end ? `–${end}` : ''})</span>` : ''}
-                  ${s.cost > 0 ? ` <span style="float:right;">${formatMoney(s.cost, trip.currency)}</span>` : ''}
+                  ${s.cost > 0 ? ` <span style="float:right;">${formatMoney(s.cost, s.costCurrency || trip.currency)}</span>` : ''}
                   ${s.address ? `<div style="font-size:12px;color:#475569;">📍 ${escapeHtml(s.address)}</div>` : ''}
                   ${s.notes ? `<div style="font-size:12.5px;margin-top:2px;">📝 ${escapeHtml(s.notes)}</div>` : ''}
                 </div>`;

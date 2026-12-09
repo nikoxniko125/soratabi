@@ -313,6 +313,7 @@ class TripStore {
       lat: stopData.lat != null && stopData.lat !== '' ? Number(stopData.lat) : null,
       lng: stopData.lng != null && stopData.lng !== '' ? Number(stopData.lng) : null,
       cost: Number(stopData.cost) || 0,
+      costCurrency: stopData.costCurrency || trip.currency || 'MOP',
       notes: (stopData.notes || '').trim(),
       transportToNext: normalizeTransportMode(stopData.transportToNext || 'subway'),
       url: (stopData.url || '').trim(),
@@ -405,7 +406,7 @@ class TripStore {
   }
 
   // --- Budget / Expenses ---
-  addExpense({ title, category, amount, note }) {
+  addExpense({ title, category, amount, currency, note }) {
     const trip = this.getActiveTrip();
     if (!trip) return;
     trip.expenses = trip.expenses || [];
@@ -414,6 +415,7 @@ class TripStore {
       title: title.trim(),
       category: category || 'other',
       amount: Number(amount) || 0,
+      currency: currency || trip.currency || 'MOP',
       note: (note || '').trim(),
     });
     this._emit('budget');
