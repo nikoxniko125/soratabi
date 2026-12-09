@@ -504,6 +504,13 @@ function renderItineraryTab() {
     <div class="timeline-list" id="timeline-list">
       ${stopsHtml}
     </div>
+
+    ${day.stops.length > 0 ? `
+      <button type="button" class="bottom-add-stop-btn" id="btn-bottom-add-stop" style="--day-color:${dayColor}">
+        <span class="icon icon-sm">${ICONS.plus}</span>
+        <span>新增景點到 Day ${activeDayIdx + 1}</span>
+      </button>
+    ` : ''}
   `;
 
   bindItineraryEvents(activeDayIdx);
@@ -534,12 +541,18 @@ function bindItineraryEvents(activeDayIdx) {
     store.updateDayTitle(activeDayIdx, e.target.value);
   });
 
-  document.getElementById('btn-add-stop-manual')?.addEventListener('click', () => {
-    openStopModal({ mode: 'add', dayIndex: activeDayIdx });
-  });
-  document.getElementById('btn-empty-add-stop')?.addEventListener('click', () => {
-    openStopModal({ mode: 'add', dayIndex: activeDayIdx });
-  });
+  const openAddStopSmart = () => {
+    const curDay = store.getActiveDay();
+    const lastStop = curDay?.stops[curDay.stops.length - 1];
+    const suggestedStart = lastStop?.startTime
+      ? addMinutesToTime(lastStop.startTime, (lastStop.duration || 60) + 30)
+      : '10:00';
+    openStopModal({ mode: 'add', dayIndex: activeDayIdx, prefill: { startTime: suggestedStart } });
+  };
+
+  document.getElementById('btn-add-stop-manual')?.addEventListener('click', openAddStopSmart);
+  document.getElementById('btn-empty-add-stop')?.addEventListener('click', openAddStopSmart);
+  document.getElementById('btn-bottom-add-stop')?.addEventListener('click', openAddStopSmart);
 
   // Quick Place Search
   const searchInput = document.getElementById('quick-place-search');
