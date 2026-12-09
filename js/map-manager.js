@@ -544,6 +544,11 @@ export class MapManager {
       const b = stops[i + 1];
       if (a.lat == null || b.lat == null) continue;
       const modeKey = normalizeTransportMode(a.transportToNext);
+      // Skip Google ground Directions for flights (Google Directions routes overland trains/buses)
+      // and skip if user manually set a custom transit duration
+      if (modeKey === 'flight' || (a.customTransitMinutes && Number(a.customTransitMinutes) > 0)) {
+        continue;
+      }
       const modeMap = {
         walking: window.google.maps.TravelMode.WALKING,
         driving: window.google.maps.TravelMode.DRIVING,
@@ -552,7 +557,6 @@ export class MapManager {
         rail: window.google.maps.TravelMode.TRANSIT,
         bus: window.google.maps.TravelMode.TRANSIT,
         ferry: window.google.maps.TravelMode.TRANSIT,
-        flight: window.google.maps.TravelMode.TRANSIT,
       };
       this.directionsService.route(
         {

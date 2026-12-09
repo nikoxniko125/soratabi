@@ -372,8 +372,14 @@ function renderItineraryTab() {
           if (idx < day.stops.length - 1) {
             const nextStop = day.stops[idx + 1];
             const modeKey = normalizeTransportMode(stop.transportToNext);
-            const cached = googleRouteCache.get(`${stop.id}_${nextStop.id}_${modeKey}`);
-            const est = cached || estimateTransit(stop, nextStop, modeKey);
+            const hasCustomDur = Number(stop.customTransitMinutes) > 0;
+            const cached = (modeKey !== 'flight' && !hasCustomDur)
+              ? googleRouteCache.get(`${stop.id}_${nextStop.id}_${modeKey}`)
+              : null;
+            const baseEst = cached || estimateTransit(stop, nextStop, modeKey);
+            const durationDisplay = hasCustomDur
+              ? formatDuration(stop.customTransitMinutes)
+              : `${baseEst.durationText}${cached ? ' ✓' : ''}`;
             const modeOptions = Object.entries(TRANSPORT_MODES)
               .map(([k, v]) => `<option value="${k}" ${k === modeKey ? 'selected' : ''}>${v.emoji} ${v.label}</option>`)
               .join('');
@@ -385,9 +391,12 @@ function renderItineraryTab() {
                   <select class="transit-mode-select" data-mode-stop-id="${stop.id}" aria-label="選擇交通方式" title="選擇前往下一站的交通方式">
                     ${modeOptions}
                   </select>
-                  <span data-action="open-leg-nav" data-from-id="${stop.id}" data-to-id="${nextStop.id}" style="cursor:pointer;" title="點擊選擇第三方地圖導航">
-                    ${escapeHtml(est.distanceText)} · ${escapeHtml(est.durationText)}${cached ? ' ✓' : ''}
+                  <span data-action="edit-transit" data-from-id="${stop.id}" data-to-id="${nextStop.id}" style="cursor:pointer;" title="點擊自訂交通時間與班次備註">
+                    ${escapeHtml(baseEst.distanceText)} · <strong>${escapeHtml(durationDisplay)}</strong>${stop.customTransitNote ? ` · ${escapeHtml(stop.customTransitNote)}` : ''}
                   </span>
+                  <button class="stop-mini-btn" type="button" data-action="edit-transit" data-from-id="${stop.id}" data-to-id="${nextStop.id}" title="自訂交通時間與班次" style="padding:2px 6px;">
+                    <span class="icon icon-sm">${ICONS.edit}</span>
+                  </button>
                   <button class="transit-nav-btn" type="button" data-action="open-leg-nav" data-from-id="${stop.id}" data-to-id="${nextStop.id}" title="選擇 Apple / Google / 高德 / 百度地圖開啟點對點導航">
                     導航 ↗
                   </button>
@@ -684,6 +693,10 @@ function bindItineraryEvents(activeDayIdx) {
     } else if (action === 'move-down') {
       const i = Number(btn.dataset.index);
       store.reorderStops(activeDayIdx, i, i + 1);
+    } else if (action === 'edit-transit') {
+      const fromStop = day?.stops.find((s) => s.id === btn.dataset.fromId);
+      const toStop = day?.stops.find((s) => s.id === btn.dataset.toId);
+      if (fromStop && toStop) openEditTransitModal(fromStop, toStop);
     } else if (action === 'open-leg-nav') {
       const fromStop = day?.stops.find((s) => s.id === btn.dataset.fromId);
       const toStop = day?.stops.find((s) => s.id === btn.dataset.toId);
@@ -1551,8 +1564,12 @@ function openRouteNavModal(stopA, stopB) {
 
   const renderModalContent = () => {
     const modeInfo = TRANSPORT_MODES[modeKey] || TRANSPORT_MODES.subway;
-    const cached = googleRouteCache.get(`${stopA.id}_${stopB.id}_${modeKey}`);
+    const hasCustomDur = Number(stopA.customTransitMinutes) > 0;
+    const cached = (modeKey !== 'flight' && !hasCustomDur)
+      ? googleRouteCache.get(`${stopA.id}_${stopB.id}_${modeKey}`)
+      : null;
     const est = cached || estimateTransit(stopA, stopB, modeKey);
+    const durLabel = hasCustomDur ? formatDuration(stopA.customTransitMinutes) : est.durationText;
     const providers = buildThirdPartyRouteOptions(stopA, stopB, modeKey);
     const modeOpts = Object.entries(TRANSPORT_MODES)
       .map(([k, v]) => `<option value="${k}" ${k === modeKey ? 'selected' : ''}>${v.emoji} ${v.label}</option>`)
@@ -1575,7 +1592,7 @@ function openRouteNavModal(stopA, stopB) {
             <select id="nav-modal-mode" class="transit-mode-select" aria-label="切換交通方式">
               ${modeOpts}
             </select>
-            <span>${modeInfo.emoji} ${escapeHtml(est.distanceText)} · ${escapeHtml(est.durationText)}</span>
+            <span>${modeInfo.emoji} ${escapeHtml(est.distanceText)} · ${escapeHtml(durLabel)}</span>
           </div>
         </div>
 
@@ -1616,7 +1633,117 @@ function openRouteNavModal(stopA, stopB) {
   renderModalContent();
 }
 
-// 6. Third-Party Map Picker Modal (Single Place)
+// 6. Edit Custom Transit Duration & Flight/Ferry Note Modal
+function openEditTransitModal(stopA, stopB) {
+  const modeKey = normalizeTransportMode(stopA.transportToNext);
+  const modeOpts = Object.entries(TRANSPORT_MODES)
+    .map(([k, v]) => `<option value="${k}" ${k === modeKey ? 'selected' : ''}>${v.emoji} ${v.label}</option>`)
+    .join('');
+
+  const curMin = Number(stopA.customTransitMinutes) || 0;
+  const initH = curMin > 0 ? Math.floor(curMin / 60) : '';
+  const initM = curMin > 0 ? (curMin % 60) : '';
+
+  // Calculate exact time gap between Stop A end time and Stop B start time (if both set)
+  let gapMin = null;
+  if (stopA.startTime && stopB.startTime) {
+    const endA = addMinutesToTime(stopA.startTime, stopA.duration || 0);
+    if (endA) {
+      const [h1, m1] = endA.split(':').map(Number);
+      const [h2, m2] = stopB.startTime.split(':').map(Number);
+      const diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+      if (diff > 0 && diff < 24 * 60) gapMin = diff;
+    }
+  }
+
+  openModal(
+    '自訂交通時間與班次備註',
+    `
+      <div class="route-preview-box">
+        <div class="route-preview-row">
+          <span class="route-dot start"></span>
+          <span>${escapeHtml(stopA.name)}</span>
+        </div>
+        <div style="border-left:2px dashed var(--border-strong);height:12px;margin:3px 0 3px 4px;"></div>
+        <div class="route-preview-row">
+          <span class="route-dot end"></span>
+          <span>${escapeHtml(stopB.name)}</span>
+        </div>
+      </div>
+
+      <form id="transit-edit-form">
+        <div class="form-field">
+          <label class="form-label">交通工具</label>
+          <select class="form-select" name="transportToNext">${modeOpts}</select>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="form-label">自訂需時（小時）</label>
+            <input class="form-input" id="transit-hours" name="hours" type="number" min="0" max="72" value="${initH}" placeholder="例如：1" />
+          </div>
+          <div class="form-field">
+            <label class="form-label">自訂需時（分鐘）</label>
+            <input class="form-input" id="transit-mins" name="mins" type="number" min="0" max="59" value="${initM}" placeholder="例如：20" />
+          </div>
+        </div>
+
+        ${gapMin ? `
+          <div style="margin:-4px 0 12px;">
+            <button type="button" class="btn btn-sm" id="btn-fill-time-gap">
+              ✨ 按兩站時間差自動填入（${formatDuration(gapMin)}）
+            </button>
+          </div>
+        ` : ''}
+
+        <div class="form-field">
+          <label class="form-label">航班／渡輪／車次備註（可選）</label>
+          <input class="form-input" name="customTransitNote" value="${escapeHtml(stopA.customTransitNote || '')}" placeholder="例如：Finnair AY531、Tallink 渡輪、VR 火車" />
+        </div>
+      </form>
+    `,
+    `
+      ${curMin > 0 || stopA.customTransitNote ? `<button class="btn btn-danger-ghost" id="btn-reset-transit" style="margin-right:auto;">恢復自動計算</button>` : ''}
+      <button class="btn" id="btn-cancel-transit">取消</button>
+      <button class="btn btn-primary" id="btn-save-transit">儲存時間</button>
+    `
+  );
+
+  document.getElementById('btn-fill-time-gap')?.addEventListener('click', () => {
+    if (!gapMin) return;
+    document.getElementById('transit-hours').value = Math.floor(gapMin / 60);
+    document.getElementById('transit-mins').value = gapMin % 60;
+  });
+
+  document.getElementById('btn-cancel-transit')?.addEventListener('click', closeModal);
+
+  document.getElementById('btn-reset-transit')?.addEventListener('click', () => {
+    const form = document.getElementById('transit-edit-form');
+    store.updateStopTransit(stopA.id, {
+      transportToNext: form.transportToNext.value,
+      customTransitMinutes: null,
+      customTransitNote: '',
+    });
+    closeModal();
+    showToast('已恢復自動估算時間');
+  });
+
+  document.getElementById('btn-save-transit')?.addEventListener('click', () => {
+    const form = document.getElementById('transit-edit-form');
+    const h = Number(form.hours.value) || 0;
+    const m = Number(form.mins.value) || 0;
+    const totalMin = h * 60 + m;
+    store.updateStopTransit(stopA.id, {
+      transportToNext: form.transportToNext.value,
+      customTransitMinutes: totalMin > 0 ? totalMin : null,
+      customTransitNote: form.customTransitNote.value,
+    });
+    closeModal();
+    showToast(totalMin > 0 ? `已更新交通時間為 ${formatDuration(totalMin)}` : '已儲存交通設定');
+  });
+}
+
+// 7. Third-Party Map Picker Modal (Single Place)
 function openPlaceNavModal(stop) {
   const providers = buildThirdPartyPlaceOptions(stop);
   openModal(

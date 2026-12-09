@@ -316,6 +316,8 @@ class TripStore {
       costCurrency: stopData.costCurrency || trip.currency || 'MOP',
       notes: (stopData.notes || '').trim(),
       transportToNext: normalizeTransportMode(stopData.transportToNext || 'subway'),
+      customTransitMinutes: Number(stopData.customTransitMinutes) > 0 ? Number(stopData.customTransitMinutes) : null,
+      customTransitNote: (stopData.customTransitNote || '').trim(),
       url: (stopData.url || '').trim(),
     };
     trip.days[dayIndex].stops.push(stop);
@@ -384,6 +386,21 @@ class TripStore {
       const stop = day.stops.find((s) => s.id === stopId);
       if (stop) {
         stop.transportToNext = normalizeTransportMode(mode);
+        this._emit('stops');
+        return;
+      }
+    }
+  }
+
+  updateStopTransit(stopId, { transportToNext, customTransitMinutes, customTransitNote }) {
+    const trip = this.getActiveTrip();
+    if (!trip) return;
+    for (const day of trip.days) {
+      const stop = day.stops.find((s) => s.id === stopId);
+      if (stop) {
+        if (transportToNext) stop.transportToNext = normalizeTransportMode(transportToNext);
+        stop.customTransitMinutes = Number(customTransitMinutes) > 0 ? Math.round(Number(customTransitMinutes)) : null;
+        stop.customTransitNote = (customTransitNote || '').trim();
         this._emit('stops');
         return;
       }

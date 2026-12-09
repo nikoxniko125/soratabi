@@ -26,8 +26,8 @@ export const TRANSPORT_MODES = {
   subway:  { label: '地鐵',     emoji: '🚇', gmaps: 'transit',   speedKmh: 32,  overheadMin: 6,  detour: 1.25 },
   rail:    { label: '鐵路',     emoji: '🚄', gmaps: 'transit',   speedKmh: 75,  overheadMin: 12, detour: 1.20 },
   bus:     { label: '巴士',     emoji: '🚌', gmaps: 'transit',   speedKmh: 22,  overheadMin: 8,  detour: 1.30 },
-  ferry:   { label: '渡輪',     emoji: '⛴️', gmaps: 'transit',   speedKmh: 42,  overheadMin: 18, detour: 1.12 },
-  flight:  { label: '飛機',     emoji: '✈️', gmaps: 'transit',   speedKmh: 650, overheadMin: 95, detour: 1.05 },
+  ferry:   { label: '渡輪',     emoji: '⛴️', gmaps: 'transit',   speedKmh: 40,  overheadMin: 15, detour: 1.08 },
+  flight:  { label: '飛機',     emoji: '✈️', gmaps: 'transit',   speedKmh: 780, overheadMin: 25, detour: 1.00 },
   walking: { label: '步行',     emoji: '🚶', gmaps: 'walking',   speedKmh: 4.5, overheadMin: 1,  detour: 1.22 },
   driving: { label: '駕車/的士', emoji: '🚕', gmaps: 'driving',   speedKmh: 32,  overheadMin: 4,  detour: 1.28 },
   cycling: { label: '單車',     emoji: '🚲', gmaps: 'bicycling', speedKmh: 14,  overheadMin: 2,  detour: 1.22 },
@@ -413,7 +413,11 @@ export function generateShareableText(trip, homeCurrency = 'MOP', rates = DEFAUL
         if (sIdx < day.stops.length - 1) {
           const modeKey = normalizeTransportMode(stop.transportToNext);
           const m = TRANSPORT_MODES[modeKey];
-          if (m) lines.push(`   ↓ ${m.emoji} ${m.label}`);
+          if (m) {
+            const customDur = stop.customTransitMinutes > 0 ? ` · ${formatDuration(stop.customTransitMinutes)}` : '';
+            const customNote = stop.customTransitNote ? ` (${stop.customTransitNote})` : '';
+            lines.push(`   ↓ ${m.emoji} ${m.label}${customDur}${customNote}`);
+          }
         }
       });
       if (day.stops.length >= 2) {
