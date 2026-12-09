@@ -249,7 +249,7 @@ export class MapManager {
       script.id = 'tripmap-gmaps-script';
       script.async = true;
       script.defer = true;
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=zh-HK&callback=${callbackName}`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=zh-HK&region=HK&v=weekly&callback=${callbackName}`;
       script.onerror = () => {
         delete window[callbackName];
         reject(new Error('無法連線至 Google Maps API，請檢查網絡或 API Key'));
@@ -662,67 +662,148 @@ export class MapManager {
     this.onPickLocation?.({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), name, address });
   }
 
-  // Unified place search: Google Places (if API key active) -> Nominatim + local popular places fallback
+  // Parse a pasted Google Maps URL (extracts exact coordinates & place name)
+  _parseGoogleMapsUrl(text) {
+    if (!/^https?:\/\/.*google\.[^/]+\/maps/i.test(text)) return null;
+    const atMatch = text.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    const bangMatch = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    const qCoordMatch = text.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+    const coord = bangMatch || atMatch || qCoordMatch;
+    if (!coord) return null;
+
+    const lat = Number(coord[1]);
+    const lng = Number(coord[2]);
+    let name = 'Google Maps 位置';
+    const placeMatch = text.match(/\/maps\/place\/([^/@?]+)/);
+    if (placeMatch) {
+      try {
+        name = decodeURIComponent(placeMatch[1].replace(/\+/g, ' '));
+      } catch (_) {}
+    }
+    return {
+      name,
+      address: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+      lat,
+      lng,
+      source: 'Google Maps 連結',
+    };
+  }
+
+  // Unified place search:
+  // 0. Pasted Google Maps URL
+  // 1. Native Google Maps Places API (New) -> Legacy PlacesService (Traditional Chinese zh-HK)
+  // 2. Fallback (No API Key): Local popular spots + Traditional Chinese Wikipedia GeoSearch + Nominatim
   async searchPlaces(query) {
     const q = (query || '').trim();
     if (!q) return [];
 
-    // 1. Google Places TextSearch when API key is ready
-    if (this.googleReady && this.placesService && window.google?.maps?.places) {
-      try {
-        const results = await new Promise((resolve) => {
-          this.placesService.textSearch({ query: q }, (res, status) => {
-            if (status === window.google.maps.places.PlacesServiceStatus.OK && res) {
-              resolve(
-                res.slice(0, 6).map((p) => ({
-                  name: p.name,
-                  address: p.formatted_address || '',
-                  lat: p.geometry?.location?.lat() ?? null,
-                  lng: p.geometry?.location?.lng() ?? null,
-                  rating: p.rating,
-                  source: 'Google Places',
-                }))
-              );
-            } else {
-              resolve([]);
-            }
+    // 0. Direct Google Maps link paste
+    const parsedUrl = this._parseGoogleMapsUrl(q);
+    if (parsedUrl) return [parsedUrl];
+
+    // 1. Native Google Maps Places API (when API Key is active)
+    if (this.googleReady && window.google?.maps?.places) {
+      // 1a. Modern Places API (New) — works on all 2025/2026+ Google Cloud projects
+      if (typeof window.google.maps.places.Place?.searchByText === 'function') {
+        try {
+          const { places } = await window.google.maps.places.Place.searchByText({
+            textQuery: q,
+            fields: ['displayName', 'formattedAddress', 'location', 'rating'],
+            language: 'zh-HK',
+            maxResultCount: 7,
           });
-        });
-        if (results.length > 0) return results;
-      } catch (_) {}
+          if (places && places.length > 0) {
+            return places.map((p) => ({
+              name: p.displayName || q,
+              address: p.formattedAddress || '',
+              lat: typeof p.location?.lat === 'function' ? p.location.lat() : (p.location?.lat ?? null),
+              lng: typeof p.location?.lng === 'function' ? p.location.lng() : (p.location?.lng ?? null),
+              rating: p.rating,
+              source: p.rating ? `Google Maps ★${p.rating}` : 'Google Maps',
+            }));
+          }
+        } catch (err) {
+          console.warn('Places API (New) searchByText fallback:', err);
+        }
+      }
+
+      // 1b. Legacy PlacesService fallback
+      if (this.placesService) {
+        try {
+          const results = await new Promise((resolve) => {
+            this.placesService.textSearch({ query: q }, (res, status) => {
+              if (status === window.google.maps.places.PlacesServiceStatus.OK && res) {
+                resolve(
+                  res.slice(0, 7).map((p) => ({
+                    name: p.name,
+                    address: p.formatted_address || '',
+                    lat: p.geometry?.location?.lat() ?? null,
+                    lng: p.geometry?.location?.lng() ?? null,
+                    rating: p.rating,
+                    source: p.rating ? `Google Maps ★${p.rating}` : 'Google Maps',
+                  }))
+                );
+              } else {
+                resolve([]);
+              }
+            });
+          });
+          if (results.length > 0) return results;
+        } catch (_) {}
+      }
     }
 
-    // 2. Local curated popular matches (instant, zero latency, works offline)
+    // 2. No-API-Key Fallback: Local popular spots + Traditional Chinese Wikipedia GeoSearch + Nominatim
     const lower = q.toLowerCase();
     const localMatches = POPULAR_PLACES.filter(
       (p) => p.name.toLowerCase().includes(lower) || p.address.toLowerCase().includes(lower)
     ).map((p) => ({ ...p, source: '熱門地點' }));
 
-    // 3. OpenStreetMap Nominatim search
-    let remoteMatches = [];
-    try {
-      const resp = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=zh-HK,zh-TW,en&q=${encodeURIComponent(q)}`
-      );
-      if (resp.ok) {
-        const data = await resp.json();
-        remoteMatches = data.map((item) => {
+    // 2a. Traditional Chinese Wikipedia GeoSearch (great for global airports, landmarks & cities in 繁體中文!)
+    const wikiPromise = fetch(
+      `https://zh.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=coordinates|description&colimit=6&uselang=zh-hk&variant=zh-hk&format=json&origin=*`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const pages = Object.values(data?.query?.pages || {});
+        return pages
+          .filter((p) => Array.isArray(p.coordinates) && p.coordinates.length > 0)
+          .sort((a, b) => (a.index || 99) - (b.index || 99))
+          .map((p) => ({
+            name: p.title,
+            address: p.description || `${p.coordinates[0].lat.toFixed(4)}, ${p.coordinates[0].lon.toFixed(4)}`,
+            lat: Number(p.coordinates[0].lat),
+            lng: Number(p.coordinates[0].lon),
+            source: '繁中地標',
+          }));
+      })
+      .catch(() => []);
+
+    // 2b. OpenStreetMap Nominatim (secondary fallback)
+    const osmPromise = fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=zh-HK,zh-TW,en&q=${encodeURIComponent(q)}`
+    )
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) =>
+        (data || []).map((item) => {
           const parts = (item.display_name || '').split(',').map((s) => s.trim());
           return {
             name: item.name || parts[0] || q,
             address: parts.slice(0, 3).join(', '),
             lat: Number(item.lat),
             lng: Number(item.lon),
-            source: '地圖搜尋',
+            source: 'OSM 地圖',
           };
-        });
-      }
-    } catch (_) {}
+        })
+      )
+      .catch(() => []);
 
-    // Deduplicate by name
+    const [wikiMatches, osmMatches] = await Promise.all([wikiPromise, osmPromise]);
+
+    // Deduplicate by name, prioritizing Local -> Traditional Chinese Geo -> OSM
     const seen = new Set();
     const merged = [];
-    for (const item of [...localMatches, ...remoteMatches]) {
+    for (const item of [...localMatches, ...wikiMatches, ...osmMatches]) {
       const key = item.name.toLowerCase();
       if (!seen.has(key)) {
         seen.add(key);

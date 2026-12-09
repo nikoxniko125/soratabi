@@ -1,5 +1,6 @@
 // Main Application Controller for 空旅・SoraTabi
 
+import { APP_CONFIG } from './config.js';
 import { ICONS } from './icons.js';
 import { MapManager } from './map-manager.js';
 import { PACKING_TEMPLATE } from './sample-data.js';
@@ -130,17 +131,20 @@ const mapManager = new MapManager({
       els.btnApiSettings.classList.add('active');
       els.apiStatusText.textContent = 'Google Maps API 已啟用';
       els.labelInteractiveMap.textContent = 'Google Maps 互動地圖';
-      showToast('已啟用 Google Maps API 完整互動模式！');
+      els.btnTileStyle?.classList.add('hidden');
+      showToast('已啟用原生 Google Maps 繁體互動模式！');
     } else if (mode === 'error') {
       els.btnApiSettings.classList.add('error');
       els.apiStatusText.textContent = 'API Key 異常 · 已切換免 Key 模式';
       els.labelInteractiveMap.textContent = '互動路線地圖';
+      els.btnTileStyle?.classList.remove('hidden');
       showToast(message || 'Google Maps API 載入失敗，已自動切回免 Key 模式');
     } else if (mode === 'loading') {
       els.apiStatusText.textContent = '載入 Google Maps 中...';
     } else {
       els.apiStatusText.textContent = '免 Key 模式 · Google Maps 設定';
       els.labelInteractiveMap.textContent = '互動路線地圖';
+      els.btnTileStyle?.classList.remove('hidden');
     }
   },
   onRouteComputed: (cacheKey, info) => {
@@ -562,7 +566,15 @@ function bindItineraryEvents(activeDayIdx) {
             <span class="search-result-badge">${escapeHtml(r.source || '地點')}</span>
           </button>`
         )
-        .join('');
+        .join('') + (!mapManager.googleReady ? `
+          <button type="button" class="search-result-item" id="btn-quick-enable-gmaps" style="background:var(--amber-soft);">
+            <div style="font-size:12px;font-weight:700;color:var(--text-primary);">🗺️ 貼入 Google Maps API Key 解鎖全球繁體精準搜尋 →</div>
+          </button>` : '');
+
+      document.getElementById('btn-quick-enable-gmaps')?.addEventListener('click', () => {
+        dropdown.classList.add('hidden');
+        openApiSettingsModal();
+      });
 
       dropdown.querySelectorAll('.search-result-item').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1120,8 +1132,8 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
     mode === 'edit' ? '編輯景點行程' : '新增景點到行程',
     `
       <div class="form-field" style="position:relative;">
-        <label class="form-label">搜尋地點自動填入座標（可選）</label>
-        <input class="form-input" id="modal-place-search" placeholder="輸入景點名稱搜尋地址與座標..." autocomplete="off" />
+        <label class="form-label">搜尋地點（支援貼上 Google Maps 網址自動解析座標）</label>
+        <input class="form-input" id="modal-place-search" placeholder="輸入景點／機場名稱，或直接貼上 Google Maps 連結..." autocomplete="off" />
         <div class="search-dropdown hidden" id="modal-search-dropdown"></div>
       </div>
 
@@ -1244,7 +1256,13 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
             </div>
             <span class="search-result-badge">${escapeHtml(r.source || '')}</span>
           </button>`)
-        .join('');
+        .join('') + (!mapManager.googleReady ? `
+          <button type="button" class="search-result-item" id="btn-modal-enable-gmaps" style="background:var(--amber-soft);">
+            <div style="font-size:12px;font-weight:700;color:var(--text-primary);">🗺️ 改用原生 Google Maps 繁體搜尋（設定 API Key）→</div>
+          </button>` : '');
+      document.getElementById('btn-modal-enable-gmaps')?.addEventListener('click', () => {
+        openApiSettingsModal();
+      });
       mDrop.querySelectorAll('.search-result-item').forEach((btn) => {
         btn.addEventListener('click', () => {
           const item = results[Number(btn.dataset.idx)];
@@ -1402,12 +1420,12 @@ function openApiSettingsModal() {
         </label>
       </div>
 
-      <details style="font-size:12.5px;color:var(--text-secondary);background:var(--bg-app);padding:10px 12px;border-radius:8px;border:1px solid var(--border);">
-        <summary style="cursor:pointer;font-weight:650;color:var(--text-primary);">如何免費申請 Google Maps API Key？（3 步教學）</summary>
-        <ol style="margin:8px 0 0;padding-left:18px;line-height:1.65;">
-          <li>前往 <a href="https://console.cloud.google.com/google/maps-apis/" target="_blank" rel="noopener">Google Cloud Console</a> 並建立專案（每月有免費使用額度）。</li>
-          <li>在 API Library 啟用：<strong>Maps JavaScript API</strong>、<strong>Places API</strong> 及 <strong>Directions API</strong>。</li>
-          <li>喺「Credentials」建立 API Key，複製並貼到上方輸入欄即可！</li>
+      <details open style="font-size:12.5px;color:var(--text-secondary);background:var(--bg-app);padding:11px 13px;border-radius:12px;border:1.5px solid var(--border);">
+        <summary style="cursor:pointer;font-weight:700;color:var(--text-primary);">如何免費申請並啟用原生 Google Maps？（3 步教學）</summary>
+        <ol style="margin:8px 0 0;padding-left:18px;line-height:1.7;">
+          <li>前往 <a href="https://console.cloud.google.com/google/maps-apis/" target="_blank" rel="noopener">Google Cloud Console</a> 建立專案（Google Maps 每月提供免費額度，個人規劃行程一般唔會超額）。</li>
+          <li>在「API &amp; Services → Library」搜尋並啟用以下 3 個 API：<strong>Maps JavaScript API</strong>、<strong>Places API (New)</strong>、<strong>Directions API</strong>。</li>
+          <li>在「Credentials」建立 API Key，建議在「Website restrictions」加入 <code>https://soratabi-mu.vercel.app/*</code> 防止他人盜用，然後貼入上方輸入欄按「套用設定」即刻切換全站原生 Google Maps（繁體中文）！</li>
         </ol>
       </details>
     `,
@@ -1821,8 +1839,9 @@ store.subscribe((_state, _settings, changeType) => {
 // Boot
 applyTheme(store.settings.theme);
 mapManager.setViewMode(store.settings.preferredMapView || 'interactive');
-if (store.settings.googleMapsApiKey) {
-  mapManager.setGoogleMapsApiKey(store.settings.googleMapsApiKey);
+const effectiveApiKey = store.settings.googleMapsApiKey || APP_CONFIG.GOOGLE_MAPS_API_KEY || '';
+if (effectiveApiKey) {
+  mapManager.setGoogleMapsApiKey(effectiveApiKey);
 }
 renderAll('init');
 setTimeout(() => mapManager.fitBounds(), 300);
