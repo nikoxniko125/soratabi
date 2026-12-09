@@ -32,7 +32,9 @@ const googleRouteCache = new Map();
 // DOM refs
 const els = {
   brandLogo: document.getElementById('brand-logo'),
-  tripSelect: document.getElementById('trip-select'),
+  tripMenuWrap: document.getElementById('trip-menu-wrap'),
+  btnTripMenu: document.getElementById('btn-trip-menu'),
+  tripMenuDropdown: document.getElementById('trip-menu-dropdown'),
   btnNewTrip: document.getElementById('btn-new-trip'),
   saveBadge: document.getElementById('save-badge'),
   btnThemeToggle: document.getElementById('btn-theme-toggle'),
@@ -157,11 +159,52 @@ function setPickUi(enabled) {
 
 // ================= RENDERING =================
 
+function closeTripMenu() {
+  els.tripMenuDropdown.classList.add('hidden');
+  els.btnTripMenu.setAttribute('aria-expanded', 'false');
+}
+
+function toggleTripMenu() {
+  const willOpen = els.tripMenuDropdown.classList.contains('hidden');
+  els.tripMenuDropdown.classList.toggle('hidden', !willOpen);
+  els.btnTripMenu.setAttribute('aria-expanded', String(willOpen));
+}
+
 function renderHeader() {
   const { trips, activeTripId } = store.state;
-  els.tripSelect.innerHTML = trips
-    .map((t) => `<option value="${escapeHtml(t.id)}" ${t.id === activeTripId ? 'selected' : ''}>${escapeHtml(t.title)}</option>`)
+  const itemsHtml = trips
+    .map((t) => {
+      const isActive = t.id === activeTripId;
+      return `
+        <button class="trip-menu-item ${isActive ? 'active' : ''}" type="button" data-trip-id="${escapeHtml(t.id)}" role="menuitem">
+          <div style="min-width:0;">
+            <div class="trip-menu-item-title">${escapeHtml(t.title)}</div>
+            <div class="trip-menu-item-sub">${t.destination ? `${escapeHtml(t.destination)} · ` : ''}${t.days.length} 日</div>
+          </div>
+          ${isActive ? `<span class="icon icon-sm trip-menu-check">${ICONS.check}</span>` : ''}
+        </button>
+      `;
+    })
     .join('');
+
+  els.tripMenuDropdown.innerHTML = `
+    <div class="trip-menu-header">切換我的行程（${trips.length}）</div>
+    ${itemsHtml}
+    <hr class="trip-menu-divider" />
+    <button class="trip-menu-add" type="button" id="btn-menu-new-trip">＋ 建立全新旅程</button>
+  `;
+
+  els.tripMenuDropdown.querySelectorAll('[data-trip-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      store.setActiveTrip(btn.dataset.tripId);
+      closeTripMenu();
+    });
+  });
+
+  document.getElementById('btn-menu-new-trip')?.addEventListener('click', () => {
+    closeTripMenu();
+    openTripModal('create');
+  });
 }
 
 function renderTripHero() {
@@ -1586,8 +1629,15 @@ function buildPrintSheet(trip) {
 }
 
 // ================= GLOBAL UI LISTENERS =================
-els.tripSelect.addEventListener('change', (e) => {
-  store.setActiveTrip(e.target.value);
+els.btnTripMenu.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleTripMenu();
+});
+
+document.addEventListener('click', (e) => {
+  if (!els.tripMenuWrap.contains(e.target)) {
+    closeTripMenu();
+  }
 });
 
 els.btnNewTrip.addEventListener('click', () => openTripModal('create'));
@@ -1657,10 +1707,11 @@ els.mobileSwitch.addEventListener('click', (e) => {
   setMobileView(btn.dataset.mobileView);
 });
 
-// Keyboard Escape closes modal or cancels pick mode
+// Keyboard Escape closes modal, trip menu, or cancels pick mode
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (els.modalRoot.innerHTML) closeModal();
+    if (!els.tripMenuDropdown.classList.contains('hidden')) closeTripMenu();
+    else if (els.modalRoot.innerHTML) closeModal();
     else if (mapManager.pickMode) setPickUi(false);
   }
 });

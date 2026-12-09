@@ -46,14 +46,21 @@
           <span class="brand-stamp" aria-hidden="true">旅</span>
         </div>
       </div>
-
-      <div class="trip-switcher">
-        <select id="trip-select" class="trip-select" aria-label="切換旅程"></select>
-        <button id="btn-new-trip" class="btn btn-sm btn-primary" title="建立新旅程">＋ 新旅程</button>
-      </div>
     </div>
 
     <div class="header-right">
+      <div class="trip-menu-wrap" id="trip-menu-wrap">
+        <button id="btn-trip-menu" class="trip-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="切換行程">
+          <span>行程</span>
+          <span class="icon icon-sm" data-icon="chevronDown"></span>
+        </button>
+        <div id="trip-menu-dropdown" class="trip-menu-dropdown hidden" role="menu"></div>
+      </div>
+
+      <button id="btn-new-trip" class="btn btn-sm btn-primary btn-new-trip" title="建立新旅程">
+        <span>＋</span><span class="new-trip-label"> 新旅程</span>
+      </button>
+
       <button id="btn-theme-toggle" class="btn btn-icon" title="切換深色／淺色模式" aria-label="切換深色或淺色模式">
         <span class="icon icon-sm" id="theme-icon" data-icon="moon"></span>
       </button>
