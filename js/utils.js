@@ -98,6 +98,40 @@ export function uid(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
+// Parse & normalize multiple destinations for cross-country/multi-city trips
+export function normalizeDestinations(destinations, fallbackStr = '') {
+  let list = [];
+  if (Array.isArray(destinations)) {
+    list = destinations;
+  } else if (typeof destinations === 'string' && destinations.trim()) {
+    list = destinations.split(/[,，、/·・+]+/);
+  } else if (typeof fallbackStr === 'string' && fallbackStr.trim()) {
+    list = fallbackStr.split(/[,，、/·・+]+/);
+  }
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const clean = String(item || '').trim();
+    if (clean && !seen.has(clean.toLowerCase())) {
+      seen.add(clean.toLowerCase());
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+export function getTripDestinations(trip) {
+  if (!trip) return [];
+  if (Array.isArray(trip.destinations) && trip.destinations.length > 0) {
+    return normalizeDestinations(trip.destinations);
+  }
+  return normalizeDestinations(null, trip.destination || '');
+}
+
+export function formatTripDestinations(trip, sep = ' · ') {
+  return getTripDestinations(trip).join(sep);
+}
+
 export function getDayColor(dayIndex) {
   return DAY_COLORS[dayIndex % DAY_COLORS.length];
 }
@@ -434,7 +468,8 @@ export function buildFlightLookupLinks(flightCode) {
 export function generateShareableText(trip, homeCurrency = 'MOP', rates = DEFAULT_RATES_FROM_MOP) {
   const lines = [];
   lines.push(`✈️ ${trip.title}｜空旅・SoraTabi`);
-  if (trip.destination) lines.push(`📍 目的地：${trip.destination}`);
+  const destText = formatTripDestinations(trip);
+  if (destText) lines.push(`📍 目的地：${destText}`);
   if (trip.startDate) {
     const endLabel = getDayDateLabel(trip.startDate, Math.max(0, trip.days.length - 1));
     const startLabel = getDayDateLabel(trip.startDate, 0);

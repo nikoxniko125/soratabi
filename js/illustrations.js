@@ -237,7 +237,8 @@ export const KAWAII_CLOUD_SMILE = `
 
 // 8. Auto-selected kawaii destination stamp badge for Trip Cards on the Home Page
 export function getTripStampSvg(trip) {
-  const text = `${trip.title || ''} ${trip.destination || ''}`.toLowerCase();
+  const destStr = Array.isArray(trip.destinations) ? trip.destinations.join(' ') : (trip.destination || '');
+  const text = `${trip.title || ''} ${destStr}`.toLowerCase();
 
   // Snowy / Winter / Nordic / Aurora (e.g., 芬蘭, 雪國, 北海道, 冰島, 挪威)
   if (/芬蘭|愛莎尼亞|愛沙尼亞|雪|極光|冰島|挪威|瑞典|北歐|北海道|滑雪|finland|lapland|rovaniemi|snow/.test(text)) {

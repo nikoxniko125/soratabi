@@ -1,7 +1,7 @@
 // Reactive local-first state store with automatic localStorage persistence
 
 import { SAMPLE_TRIPS } from './sample-data.js';
-import { DEFAULT_RATES_FROM_MOP, normalizeTransportMode, uid } from './utils.js';
+import { DEFAULT_RATES_FROM_MOP, normalizeDestinations, normalizeTransportMode, uid } from './utils.js';
 
 const STORAGE_KEY = 'tripmap_state_v1';
 const SETTINGS_KEY = 'tripmap_settings_v1';
@@ -249,15 +249,17 @@ class TripStore {
   }
 
   // --- Trip CRUD ---
-  createTrip({ title, destination, startDate, numDays = 3, currency = 'MOP', budgetTarget = 10000 }) {
+  createTrip({ title, destination, destinations, startDate, numDays = 3, currency = 'MOP', budgetTarget = 10000 }) {
     const days = [];
     for (let i = 0; i < Math.max(1, Math.min(30, Number(numDays) || 3)); i++) {
       days.push({ id: uid('day'), title: '', stops: [] });
     }
+    const destList = normalizeDestinations(destinations, destination);
     const newTrip = {
       id: uid('trip'),
       title: title.trim() || '我的新旅程',
-      destination: destination.trim() || '',
+      destinations: destList,
+      destination: destList.join(' · '),
       startDate: startDate || new Date().toISOString().slice(0, 10),
       currency,
       budgetTarget: Number(budgetTarget) || 0,
@@ -315,7 +317,13 @@ class TripStore {
   updateActiveTrip(updates) {
     const trip = this.getActiveTrip();
     if (!trip) return;
-    Object.assign(trip, updates);
+    const next = { ...updates };
+    if ('destinations' in next || 'destination' in next) {
+      const destList = normalizeDestinations(next.destinations, next.destination);
+      next.destinations = destList;
+      next.destination = destList.join(' · ');
+    }
+    Object.assign(trip, next);
     this._emit('trip');
   }
 

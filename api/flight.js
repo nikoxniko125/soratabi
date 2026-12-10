@@ -78,3 +78,4 @@ export default async function handler(req, res) {
     return res.status(502).json({ error: `連線航班伺服器失敗：${err.message || '請稍後再試'}` });
   }
 }
+

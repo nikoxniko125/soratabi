@@ -769,6 +769,54 @@ a {
   color: var(--card-accent, var(--brand));
 }
 
+.trip-dest-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dest-tags-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.dest-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, transparent);
+  color: var(--brand);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.dest-tag-remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+  opacity: 0.75;
+}
+.dest-tag-remove:hover {
+  opacity: 1;
+  color: var(--danger);
+}
+
+.dest-add-row {
+  display: flex;
+  gap: 7px;
+}
+
 .trip-countdown-pill {
   font-size: 11px;
   font-weight: 800;

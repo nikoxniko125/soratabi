@@ -1,6 +1,6 @@
 // Service Worker for 空旅・SoraTabi (PWA offline shell cache)
 
-const CACHE_NAME = 'soratabi-v13';
+const CACHE_NAME = 'soratabi-v14';
 const APP_SHELL = [
   './',
   './index.html',

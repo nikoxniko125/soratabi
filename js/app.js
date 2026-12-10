@@ -36,9 +36,12 @@ import {
   formatConvertedBadge,
   formatDuration,
   formatMoney,
+  formatTripDestinations,
   generateShareableText,
   getDayColor,
   getDayDateLabel,
+  getTripDestinations,
+  normalizeDestinations,
   normalizeTransportMode,
   TRANSPORT_MODES,
 } from './utils.js';
@@ -206,11 +209,12 @@ function renderHeader() {
   const itemsHtml = trips
     .map((t) => {
       const isActive = t.id === activeTripId;
+      const destText = formatTripDestinations(t);
       return `
         <button class="trip-menu-item ${isActive ? 'active' : ''}" type="button" data-trip-id="${escapeHtml(t.id)}" role="menuitem">
           <div style="min-width:0;">
             <div class="trip-menu-item-title">${escapeHtml(t.title)}</div>
-            <div class="trip-menu-item-sub">${t.destination ? `${escapeHtml(t.destination)} · ` : ''}${t.days.length} 日</div>
+            <div class="trip-menu-item-sub">${destText ? `${escapeHtml(destText)} · ` : ''}${t.days.length} 日</div>
           </div>
           ${isActive ? `<span class="icon icon-sm trip-menu-check">${ICONS.check}</span>` : ''}
         </button>
@@ -322,12 +326,17 @@ function renderHomeView() {
         ? `<div class="trip-card-preview">${previewStops.map((s) => `<span class="trip-preview-chip">📍 ${escapeHtml(s.name)}</span>`).join('')}${stopCount > 3 ? `<span class="trip-preview-chip">+${stopCount - 3}</span>` : ''}</div>`
         : `<div class="trip-card-preview"><span class="trip-preview-chip">暫未加入景點，點擊開始規劃 ✨</span></div>`;
 
+      const destList = getTripDestinations(trip);
+      const destPillsHtml = destList.length > 0
+        ? destList.map((d) => `<span class="trip-dest-pill">📍 ${escapeHtml(d)}</span>`).join('')
+        : `<span class="trip-dest-pill">📍 未設定目的地</span>`;
+
       return `
         <article class="trip-card" data-open-trip="${escapeHtml(trip.id)}" style="--card-accent:${accent}">
           <div class="trip-card-ribbon"></div>
           <div class="trip-card-body">
             <div class="trip-card-top-meta">
-              <span class="trip-dest-pill">📍 ${escapeHtml(trip.destination || '未設定目的地')}</span>
+              <div class="trip-dest-group">${destPillsHtml}</div>
               ${countdown ? `<span class="trip-countdown-pill ${countdown.status}">${escapeHtml(countdown.label)}</span>` : ''}
             </div>
             <div class="trip-card-heading-row">
@@ -488,6 +497,10 @@ function renderTripHero() {
   const convertedTotal = formatConvertedBadge(totalSpent, trip.currency, homeCurrency, rates);
   const startLabel = getDayDateLabel(trip.startDate, 0);
   const endLabel = getDayDateLabel(trip.startDate, Math.max(0, trip.days.length - 1));
+  const destList = getTripDestinations(trip);
+  const heroDestHtml = destList
+    .map((d) => `<span class="trip-meta-item"><span class="icon icon-sm">${ICONS.mapPin}</span>${escapeHtml(d)}</span>`)
+    .join('');
 
   els.tripHero.innerHTML = `
     <div class="trip-hero-top">
@@ -496,7 +509,7 @@ function renderTripHero() {
         <div style="min-width:0;">
           <h1 class="trip-title">${escapeHtml(trip.title)}</h1>
           <div class="trip-meta">
-            ${trip.destination ? `<span class="trip-meta-item"><span class="icon icon-sm">${ICONS.mapPin}</span>${escapeHtml(trip.destination)}</span>` : ''}
+            ${heroDestHtml}
             ${startLabel ? `<span class="trip-meta-item"><span class="icon icon-sm">${ICONS.calendar}</span>${startLabel}${trip.days.length > 1 ? ` – ${endLabel}` : ''}（${trip.days.length} 日）</span>` : ''}
             <span class="trip-meta-item">📍 ${totalStops} 個景點</span>
             <span class="trip-meta-item">💰 ${formatMoney(totalSpent, trip.currency)}${convertedTotal ? ` <span class="converted-sub">(${convertedTotal})</span>` : ''}</span>
@@ -1791,12 +1804,14 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
   });
 }
 
-// 2. New / Edit Trip Modal
+// 2. New / Edit Trip Modal (supports multiple destinations for cross-country trips!)
 function openTripModal(mode = 'create') {
   const trip = mode === 'edit' ? store.getActiveTrip() : null;
   const curOpts = Object.entries(CURRENCIES)
     .map(([k, v]) => `<option value="${k}" ${(trip?.currency || 'MOP') === k ? 'selected' : ''}>${v.label}</option>`)
     .join('');
+
+  let destTags = trip ? [...getTripDestinations(trip)] : [];
 
   openModal(
     mode === 'edit' ? '編輯旅程設定' : '建立全新旅程',
@@ -1805,12 +1820,19 @@ function openTripModal(mode = 'create') {
         <div class="form-grid">
           <div class="form-field full">
             <label class="form-label">旅程名稱 *</label>
-            <input class="form-input" name="title" required value="${escapeHtml(trip?.title || '')}" placeholder="例如：大阪京都 5 日賞楓之旅" />
+            <input class="form-input" name="title" required value="${escapeHtml(trip?.title || '')}" placeholder="例如：芬蘭愛莎尼亞 9 日雪國遊" />
           </div>
-          <div class="form-field">
-            <label class="form-label">目的地</label>
-            <input class="form-input" name="destination" value="${escapeHtml(trip?.destination || '')}" placeholder="例如：日本大阪" />
+
+          <div class="form-field full">
+            <label class="form-label">目的地（支援加入多個國家或城市）</label>
+            <div class="dest-tags-box" id="trip-dest-tags"></div>
+            <div class="dest-add-row">
+              <input class="form-input" id="trip-dest-input" type="text" placeholder="輸入國家或城市後按「＋ 加入」（如：芬蘭、愛莎尼亞）" />
+              <button type="button" class="btn btn-sm" id="btn-add-dest-tag">＋ 加入</button>
+            </div>
+            <div class="field-hint">可逐個加入多個國家或城市，亦可用逗號一次輸入（例如：芬蘭、愛莎尼亞、瑞典）</div>
           </div>
+
           <div class="form-field">
             <label class="form-label">出發日期</label>
             <input class="form-input" type="date" name="startDate" value="${escapeHtml(trip?.startDate || new Date().toISOString().slice(0, 10))}" />
@@ -1824,7 +1846,7 @@ function openTripModal(mode = 'create') {
             <label class="form-label">貨幣單位</label>
             <select class="form-select" name="currency">${curOpts}</select>
           </div>
-          <div class="form-field ${mode === 'edit' ? '' : 'full'}">
+          <div class="form-field ${mode === 'edit' ? 'full' : ''}">
             <label class="form-label">總預算上限</label>
             <input class="form-input" type="number" name="budgetTarget" min="0" value="${trip?.budgetTarget ?? 15000}" />
           </div>
@@ -1838,6 +1860,51 @@ function openTripModal(mode = 'create') {
     `
   );
 
+  const tagsBox = document.getElementById('trip-dest-tags');
+  const destInput = document.getElementById('trip-dest-input');
+
+  const renderDestTags = () => {
+    if (!tagsBox) return;
+    if (destTags.length === 0) {
+      tagsBox.innerHTML = `<span style="font-size:12px;color:var(--text-muted);">未加入目的地（可喺下面輸入並新增多個國家／城市）</span>`;
+      return;
+    }
+    tagsBox.innerHTML = destTags
+      .map(
+        (d, idx) => `
+          <span class="dest-tag-chip">
+            <span>📍 ${escapeHtml(d)}</span>
+            <button type="button" class="dest-tag-remove" data-remove-dest="${idx}" title="移除">×</button>
+          </span>`
+      )
+      .join('');
+    tagsBox.querySelectorAll('[data-remove-dest]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        destTags.splice(Number(btn.dataset.removeDest), 1);
+        renderDestTags();
+      });
+    });
+  };
+
+  const commitDestInput = () => {
+    const raw = (destInput?.value || '').trim();
+    if (!raw) return;
+    const incoming = normalizeDestinations(raw);
+    destTags = normalizeDestinations([...destTags, ...incoming]);
+    if (destInput) destInput.value = '';
+    renderDestTags();
+  };
+
+  renderDestTags();
+
+  document.getElementById('btn-add-dest-tag')?.addEventListener('click', commitDestInput);
+  destInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitDestInput();
+    }
+  });
+
   document.getElementById('btn-cancel-trip')?.addEventListener('click', closeModal);
   document.getElementById('btn-delete-trip')?.addEventListener('click', () => {
     if (confirm(`確定要刪除「${trip.title}」？刪除後無法還原。`)) {
@@ -1850,11 +1917,12 @@ function openTripModal(mode = 'create') {
   document.getElementById('btn-save-trip')?.addEventListener('click', () => {
     const form = document.getElementById('trip-form');
     if (!form.reportValidity()) return;
+    commitDestInput(); // Automatically capture any text left in the input box!
     const fd = new FormData(form);
     if (mode === 'edit') {
       store.updateActiveTrip({
         title: fd.get('title').trim(),
-        destination: fd.get('destination').trim(),
+        destinations: destTags,
         startDate: fd.get('startDate'),
         currency: fd.get('currency'),
         budgetTarget: Number(fd.get('budgetTarget')) || 0,
@@ -1863,7 +1931,7 @@ function openTripModal(mode = 'create') {
     } else {
       store.createTrip({
         title: fd.get('title'),
-        destination: fd.get('destination'),
+        destinations: destTags,
         startDate: fd.get('startDate'),
         numDays: Number(fd.get('numDays')) || 3,
         currency: fd.get('currency'),
@@ -2598,10 +2666,11 @@ function buildPrintSheet(trip) {
     })
     .join('');
 
+  const printDest = formatTripDestinations(trip);
   els.printSheet.innerHTML = `
     <h1 style="margin:0 0 4px;">${escapeHtml(trip.title)}</h1>
     <p style="margin:0 0 18px;color:#475569;">
-      ${trip.destination ? `目的地：${escapeHtml(trip.destination)} · ` : ''}出發日期：${escapeHtml(trip.startDate || '')} · 共 ${trip.days.length} 日
+      ${printDest ? `目的地：${escapeHtml(printDest)} · ` : ''}出發日期：${escapeHtml(trip.startDate || '')} · 共 ${trip.days.length} 日
     </p>
     ${daysHtml}
     ${trip.notes ? `<div style="margin-top:20px;"><h3>旅程備忘錄</h3><pre style="white-space:pre-wrap;font-family:inherit;">${escapeHtml(trip.notes)}</pre></div>` : ''}
