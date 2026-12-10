@@ -2402,6 +2402,74 @@ a {
   box-shadow: 0 0 0 3px rgba(91, 145, 184, 0.16);
 }
 
+/* 30-min Quick Time Picker + Double-Click Exact Minute Pill */
+.time-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.time-slot-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.minute-fine-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.minute-fine-colon {
+  font-weight: 900;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.minute-fine-btn {
+  min-width: 44px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.minute-fine-btn:hover {
+  border-color: var(--coral);
+  background: var(--coral-soft);
+  color: var(--coral);
+}
+
+.minute-fine-input {
+  width: 52px;
+  height: 36px;
+  padding: 4px 6px;
+  border: 1.5px solid var(--coral);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(232, 116, 85, 0.18);
+}
+
+.field-hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
 .info-callout {
   background: var(--brand-soft);
   border: 1.5px solid color-mix(in srgb, var(--brand) 30%, transparent);
