@@ -294,3 +294,199 @@ export function getTripStampSvg(trip) {
     <path d="M16 15 L17.3 18 L20.2 19.2 L17.3 20.4 L16 23.4 L14.7 20.4 L11.8 19.2 L14.7 18 Z" fill="#FFE07D" stroke="#4E6A85" stroke-width="1.2"/>
   </svg>`;
 }
+
+// 9. 12 Cute Storybook Stickers for Individual Itinerary Stops (same soft slate outline & pastel palette)
+export const STOP_STICKERS = {
+  pinchan: {
+    label: '小旅仔',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#FFF0EB"/>
+      <path d="M28 11 C19 11 14 18 15 27 C16 36 23 44 28 47 C33 44 40 36 41 27 C42 18 37 11 28 11 Z" fill="#EE7C64" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="28" cy="26" r="9.5" fill="#FFF3E6" stroke="#4E6A85" stroke-width="1.8"/>
+      <circle cx="24.5" cy="25.5" r="1.4" fill="#2E4159"/>
+      <circle cx="31.5" cy="25.5" r="1.4" fill="#2E4159"/>
+      <path d="M26.2 27.5 Q28 29.6 29.8 27.5" stroke="#2E4159" stroke-width="1.5" stroke-linecap="round"/>
+      <ellipse cx="21.5" cy="28" rx="2.1" ry="1.2" fill="#F8A8B3"/>
+      <ellipse cx="34.5" cy="28" rx="2.1" ry="1.2" fill="#F8A8B3"/>
+      <path d="M21 12 C23 6 33 5 37 10 C39 12 38 15 35 16 L21 14 Z" fill="#F9DB7B" stroke="#4E6A85" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M44 12 L45.2 15 L48 16.2 L45.2 17.4 L44 20.4 L42.8 17.4 L40 16.2 L42.8 15 Z" fill="#FFE07D" stroke="#4E6A85" stroke-width="1.2"/>
+    </svg>`,
+  },
+  camera: {
+    label: '打卡景點',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#EAF4FB"/>
+      <path d="M18 18 L22 13 L34 13 L38 18" fill="#8AB6D6" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="11" y="18" width="34" height="24" rx="7" fill="#A9D2EC" stroke="#4E6A85" stroke-width="2"/>
+      <circle cx="28" cy="30" r="8.5" fill="#FFFDF9" stroke="#4E6A85" stroke-width="2"/>
+      <circle cx="25.2" cy="29.5" r="1.3" fill="#2E4159"/>
+      <circle cx="30.8" cy="29.5" r="1.3" fill="#2E4159"/>
+      <path d="M26.5 31.8 Q28 33.6 29.5 31.8" stroke="#2E4159" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="39" cy="23" r="2" fill="#FFE07D" stroke="#4E6A85" stroke-width="1.3"/>
+      <path d="M44 10 L45 12.6 L47.6 13.6 L45 14.6 L44 17.2 L43 14.6 L40.4 13.6 L43 12.6 Z" fill="#FFE07D" stroke="#4E6A85" stroke-width="1.1"/>
+    </svg>`,
+  },
+  ramen: {
+    label: '美食餐廳',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#FFF2EB"/>
+      <path d="M21 15 Q19 11 22 8 M28 14 Q26 10 29 7 M35 15 Q33 11 36 8" stroke="#EE7C64" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M12 25 L44 25 C44 36 37 43 28 43 C19 43 12 36 12 25 Z" fill="#EE7C64" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="21" y="42" width="14" height="4" rx="2" fill="#F9DB7B" stroke="#4E6A85" stroke-width="1.8"/>
+      <ellipse cx="28" cy="25" rx="16" ry="4.5" fill="#FFF3C4" stroke="#4E6A85" stroke-width="2"/>
+      <circle cx="24" cy="33" r="1.4" fill="#FFFDF9"/>
+      <circle cx="32" cy="33" r="1.4" fill="#FFFDF9"/>
+      <path d="M26.2 35 Q28 37 29.8 35" stroke="#FFFDF9" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="34" cy="24" r="3" fill="#FFFDF9" stroke="#EE7C64" stroke-width="1.3"/>
+    </svg>`,
+  },
+  cafe: {
+    label: '咖啡甜品',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#FFF6E6"/>
+      <path d="M22 15 Q20 11 23 8 M30 14 Q28 10 31 7" stroke="#C8935A" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M39 24 C45 24 46 33 39 34" stroke="#4E6A85" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M14 21 L40 21 L38 38 C37.5 42 33 44 27 44 C21 44 16.5 42 16 38 Z" fill="#FFFDF9" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+      <ellipse cx="27" cy="21" rx="13" ry="3.5" fill="#D4A373" stroke="#4E6A85" stroke-width="1.8"/>
+      <circle cx="23.5" cy="31" r="1.4" fill="#2E4159"/>
+      <circle cx="30.5" cy="31" r="1.4" fill="#2E4159"/>
+      <path d="M25.5 33 Q27 35 28.5 33" stroke="#2E4159" stroke-width="1.5" stroke-linecap="round"/>
+      <ellipse cx="20.5" cy="33.5" rx="2" ry="1.2" fill="#F8A8B3"/>
+      <ellipse cx="33.5" cy="33.5" rx="2" ry="1.2" fill="#F8A8B3"/>
+    </svg>`,
+  },
+  shopping: {
+    label: '購物手信',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#FDEEF4"/>
+      <path d="M21 20 C21 13 35 13 35 20" stroke="#4E6A85" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M14 20 L42 20 L44 43 C44 45 42 46 40 46 L16 46 C14 46 12 45 12 43 Z" fill="#F5A6BE" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="24" cy="32" r="1.5" fill="#2E4159"/>
+      <circle cx="32" cy="32" r="1.5" fill="#2E4159"/>
+      <path d="M26 34.5 Q28 36.8 30 34.5" stroke="#2E4159" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="20.5" cy="35" rx="2.2" ry="1.2" fill="#FFFDF9" opacity="0.7"/>
+      <ellipse cx="35.5" cy="35" rx="2.2" ry="1.2" fill="#FFFDF9" opacity="0.7"/>
+      <path d="M42 12 L43 14.5 L45.5 15.5 L43 16.5 L42 19 L41 16.5 L38.5 15.5 L41 14.5 Z" fill="#FFE07D" stroke="#4E6A85" stroke-width="1.1"/>
+    </svg>`,
+  },
+  hotel: {
+    label: '酒店住宿',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#F2EDFC"/>
+      <path d="M42 12 C38 13 37 18 41 20 C37 21 34 18 35 14 C36 11 39 10 42 12 Z" fill="#FFE07D" stroke="#4E6A85" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M12 27 L28 15 L44 27" fill="#EE7C64" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="16" y="26" width="24" height="19" rx="3" fill="#FFFDF9" stroke="#4E6A85" stroke-width="2"/>
+      <rect x="24" y="34" width="8" height="11" rx="2" fill="#A9D2EC" stroke="#4E6A85" stroke-width="1.6"/>
+      <rect x="19" y="29" width="4" height="4" rx="1" fill="#F9DB7B"/>
+      <rect x="33" y="29" width="4" height="4" rx="1" fill="#F9DB7B"/>
+    </svg>`,
+  },
+  plane: {
+    label: '機場航班',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#E6F4FC"/>
+      <path d="M10 38 C16 36 22 36 26 40" stroke="#5B91B8" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/>
+      <path d="M12 31 L45 15 L36 37 L25 30 Z" fill="#FFFDF9" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12 31 L45 15 L25 30" stroke="#4E6A85" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M25 30 L26 37 L31 33" fill="#B8DCF0" stroke="#4E6A85" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="31.5" cy="26" r="1.2" fill="#2E4159"/>
+      <circle cx="36.5" cy="24" r="1.2" fill="#2E4159"/>
+      <path d="M33.2 26.8 Q34.5 28.4 35.8 26.4" stroke="#2E4159" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M16 14 L17 16.6 L19.6 17.6 L17 18.6 L16 21.2 L15 18.6 L12.4 17.6 L15 16.6 Z" fill="#FFE07D" stroke="#4E6A85" stroke-width="1.1"/>
+    </svg>`,
+  },
+  train: {
+    label: '火車地鐵',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#EAF7F0"/>
+      <rect x="16" y="13" width="24" height="28" rx="7" fill="#77B89A" stroke="#4E6A85" stroke-width="2"/>
+      <rect x="20" y="18" width="16" height="10" rx="3" fill="#FFFDF9" stroke="#4E6A85" stroke-width="1.8"/>
+      <circle cx="22" cy="34" r="2.2" fill="#FFE07D" stroke="#4E6A85" stroke-width="1.4"/>
+      <circle cx="34" cy="34" r="2.2" fill="#FFE07D" stroke="#4E6A85" stroke-width="1.4"/>
+      <path d="M26 35 Q28 37.2 30 35" stroke="#FFFDF9" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M20 41 L16 46 M36 41 L40 46 M18 44 L38 44" stroke="#4E6A85" stroke-width="2" stroke-linecap="round"/>
+    </svg>`,
+  },
+  ferry: {
+    label: '渡輪碼頭',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#E8F6FA"/>
+      <rect x="24" y="13" width="8" height="7" rx="2" fill="#EE7C64" stroke="#4E6A85" stroke-width="1.8"/>
+      <rect x="17" y="20" width="22" height="9" rx="3" fill="#FFFDF9" stroke="#4E6A85" stroke-width="1.9"/>
+      <path d="M11 29 L45 29 L41 39 L15 39 Z" fill="#6DA4CC" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="24" cy="34" r="1.4" fill="#FFFDF9"/>
+      <circle cx="32" cy="34" r="1.4" fill="#FFFDF9"/>
+      <path d="M26.5 35.5 Q28 37.2 29.5 35.5" stroke="#FFFDF9" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M10 43 Q15 40 20 43 T30 43 T40 43 T46 43" stroke="#5B91B8" stroke-width="2" stroke-linecap="round"/>
+    </svg>`,
+  },
+  aurora: {
+    label: '雪景極光',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#E5F5FB"/>
+      <path d="M11 19 Q21 10 31 17 T45 14" stroke="#6ED0AE" stroke-width="4.2" stroke-linecap="round" opacity="0.8"/>
+      <path d="M10 43 L25 21 Q28 17 31 21 L46 43 Z" fill="#8AB6D6" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M20 29 L25 21 Q28 17 31 21 L36 29 Q32 26 28 29 Q24 26 20 29 Z" fill="#FFFDF9"/>
+      <circle cx="25" cy="35" r="1.3" fill="#FFFDF9"/>
+      <circle cx="31" cy="35" r="1.3" fill="#FFFDF9"/>
+      <path d="M26.5 36.8 Q28 38.5 29.5 36.8" stroke="#FFFDF9" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="17" cy="25" r="1.5" fill="#FFFDF9"/>
+      <circle cx="40" cy="23" r="1.5" fill="#FFE07D"/>
+    </svg>`,
+  },
+  shrine: {
+    label: '神社古蹟',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#FFF0EE"/>
+      <path d="M11 18 Q28 14 45 18 L43 22 Q28 19 13 22 Z" fill="#E4654F" stroke="#4E6A85" stroke-width="1.9" stroke-linejoin="round"/>
+      <rect x="15" y="25" width="26" height="4" rx="1.5" fill="#E4654F" stroke="#4E6A85" stroke-width="1.8"/>
+      <rect x="18" y="21" width="4.5" height="23" rx="1.5" fill="#EE7C64" stroke="#4E6A85" stroke-width="1.8"/>
+      <rect x="33.5" y="21" width="4.5" height="23" rx="1.5" fill="#EE7C64" stroke="#4E6A85" stroke-width="1.8"/>
+      <circle cx="14" cy="13" r="2.2" fill="#F8A8B3"/>
+      <circle cx="43" cy="34" r="2.2" fill="#F8A8B3"/>
+    </svg>`,
+  },
+  ticket: {
+    label: '樂園展望',
+    svg: `<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" class="stop-sticker-svg" aria-hidden="true">
+      <circle cx="28" cy="28" r="24" fill="#FFF6DE"/>
+      <g transform="rotate(-10 28 28)">
+        <path d="M11 20 H45 V25 A3 3 0 0 0 45 31 V36 H11 V31 A3 3 0 0 0 11 25 Z" fill="#F9DB7B" stroke="#4E6A85" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M21 21 V35" stroke="#4E6A85" stroke-width="1.6" stroke-dasharray="2.5 2.5"/>
+        <circle cx="30" cy="27.5" r="1.4" fill="#2E4159"/>
+        <circle cx="36" cy="27.5" r="1.4" fill="#2E4159"/>
+        <path d="M31.5 29.8 Q33 31.6 34.5 29.8" stroke="#2E4159" stroke-width="1.5" stroke-linecap="round"/>
+      </g>
+      <path d="M43 12 L44.2 14.8 L47 16 L44.2 17.2 L43 20 L41.8 17.2 L39 16 L41.8 14.8 Z" fill="#EE7C64"/>
+    </svg>`,
+  },
+};
+
+// Smart auto-picker: picks the cutest matching sticker for any stop unless user manually chose one
+export function getStopStickerKey(stop) {
+  if (stop?.sticker && STOP_STICKERS[stop.sticker]) return stop.sticker;
+  const text = `${stop?.name || ''} ${stop?.address || ''} ${stop?.notes || ''}`.toLowerCase();
+
+  if (/機場|空港|airport|航廈|航班|flight/.test(text)) return 'plane';
+  if (/碼頭|渡輪|郵輪|船|ferry|port|pier|harbour/.test(text)) return 'ferry';
+  if (/極光|雪|聖誕老人|冰|滑雪|雪國|山|公園|湖|羅瓦涅米|rovaniemi|aurora|snow|santa/.test(text)) return 'aurora';
+  if (/寺|神社|神宮|城|宮|教堂|古蹟|博物館|美術館|大三巴|shrine|temple|museum|church/.test(text)) return 'shrine';
+  if (/迪士尼|環球|樂園|展望台|晴空塔|鐵塔|101|sky|teamlab|disney|usj|tower|ticket/.test(text)) return 'ticket';
+  if (/咖啡|cafe|coffee|tea|茶|甜品|雪糕|蛋糕|blue bottle|starbucks/.test(text)) return 'cafe';
+
+  const catMap = {
+    sightseeing: 'camera',
+    food: 'ramen',
+    cafe: 'cafe',
+    shopping: 'shopping',
+    hotel: 'hotel',
+    transport: 'train',
+    other: 'pinchan',
+  };
+  return catMap[stop?.category] || 'pinchan';
+}
+
+export function getStopStickerSvg(stop) {
+  const key = getStopStickerKey(stop);
+  return STOP_STICKERS[key]?.svg || STOP_STICKERS.pinchan.svg;
+}

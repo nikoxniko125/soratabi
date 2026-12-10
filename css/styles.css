@@ -1427,6 +1427,86 @@ a {
   min-width: 0;
 }
 
+.stop-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stop-sticker-btn {
+  border: 1.5px solid transparent;
+  background: transparent;
+  padding: 2px;
+  border-radius: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transform: rotate(3deg);
+  transition: transform 0.16s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.stop-sticker-btn:hover {
+  transform: rotate(-4deg) scale(1.1);
+  border-color: var(--border-strong);
+  background: var(--bg-app);
+}
+
+.stop-sticker-svg {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+
+.sticker-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.sticker-option-btn {
+  border: 1.5px solid var(--border);
+  background: var(--bg-surface);
+  border-radius: 16px;
+  padding: 9px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: all 0.15s ease;
+}
+
+.sticker-option-btn:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  transform: translateY(-2px);
+}
+
+.sticker-option-btn.active {
+  border-color: var(--coral);
+  background: var(--coral-soft);
+  color: var(--coral);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--coral) 20%, transparent);
+}
+
+.sticker-option-btn .stop-sticker-svg {
+  width: 44px;
+  height: 44px;
+}
+
+@media (max-width: 480px) {
+  .sticker-picker-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .stop-sticker-svg {
+    width: 42px;
+    height: 42px;
+  }
+}
+
 .stop-header-meta {
   display: flex;
   align-items: center;

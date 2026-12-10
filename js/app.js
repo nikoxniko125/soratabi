@@ -3,6 +3,8 @@
 import { APP_CONFIG } from './config.js';
 import { ICONS } from './icons.js';
 import {
+  getStopStickerKey,
+  getStopStickerSvg,
   getTripStampSvg,
   KAWAII_CLOUD_SMILE,
   MASCOT_BUDGET,
@@ -11,6 +13,7 @@ import {
   MASCOT_HERO_SCENE,
   MASCOT_NOTES,
   MASCOT_PEEK_MINI,
+  STOP_STICKERS,
 } from './illustrations.js';
 import { MapManager } from './map-manager.js';
 import { PACKING_TEMPLATE } from './sample-data.js';
@@ -677,13 +680,27 @@ function renderItineraryTab() {
                   <div class="stop-badge-num">${idx + 1}</div>
                 </div>
                 <div class="stop-main">
-                  <div class="stop-header-meta">
-                    ${stop.startTime ? `<span class="stop-time-pill"><span class="icon icon-sm">${ICONS.clock}</span>${escapeHtml(stop.startTime)}${endTime ? `–${endTime}` : ''} · ${formatDuration(stop.duration)}</span>` : ''}
-                    <span class="stop-cat-pill" style="color:${cat.color};background:${cat.bg}">${cat.emoji} ${cat.label}</span>
-                    ${stop.cost > 0 ? `<span class="stop-cost-pill">${formatMoney(stop.cost, stopCur)}${stopConverted ? ` · ${stopConverted}` : ''}</span>` : ''}
+                  <div class="stop-head-row">
+                    <div style="min-width:0;flex:1;">
+                      <div class="stop-header-meta">
+                        ${stop.startTime ? `<span class="stop-time-pill"><span class="icon icon-sm">${ICONS.clock}</span>${escapeHtml(stop.startTime)}${endTime ? `–${endTime}` : ''} · ${formatDuration(stop.duration)}</span>` : ''}
+                        <span class="stop-cat-pill" style="color:${cat.color};background:${cat.bg}">${cat.emoji} ${cat.label}</span>
+                        ${stop.cost > 0 ? `<span class="stop-cost-pill">${formatMoney(stop.cost, stopCur)}${stopConverted ? ` · ${stopConverted}` : ''}</span>` : ''}
+                      </div>
+                      <h4 class="stop-name">${escapeHtml(stop.name)}</h4>
+                      ${stop.address ? `<div class="stop-address"><span class="icon icon-sm">${ICONS.mapPin}</span>${escapeHtml(stop.address)}</div>` : ''}
+                    </div>
+                    <button
+                      type="button"
+                      class="stop-sticker-btn"
+                      data-action="pick-sticker"
+                      data-stop-id="${stop.id}"
+                      title="點擊更換可愛圖案貼紙"
+                      aria-label="更換景點可愛貼紙"
+                    >
+                      ${getStopStickerSvg(stop)}
+                    </button>
                   </div>
-                  <h4 class="stop-name">${escapeHtml(stop.name)}</h4>
-                  ${stop.address ? `<div class="stop-address"><span class="icon icon-sm">${ICONS.mapPin}</span>${escapeHtml(stop.address)}</div>` : ''}
                   ${stop.notes ? `<div class="stop-notes">${escapeHtml(stop.notes)}</div>` : ''}
                   <div class="stop-actions">
                     <div class="stop-actions-group">
@@ -800,9 +817,9 @@ function bindItineraryEvents(activeDayIdx) {
     const curDay = store.getActiveDay();
     const lastStop = curDay?.stops[curDay.stops.length - 1];
     const suggestedStart = lastStop?.startTime
-      ? addMinutesToTime(lastStop.startTime, (lastStop.duration || 60) + 30)
+      ? addMinutesToTime(lastStop.startTime, (lastStop.duration || 30) + 30)
       : '10:00';
-    openStopModal({ mode: 'add', dayIndex: activeDayIdx, prefill: { startTime: suggestedStart } });
+    openStopModal({ mode: 'add', dayIndex: activeDayIdx, prefill: { startTime: suggestedStart, duration: 30 } });
   };
 
   document.getElementById('btn-add-stop-manual')?.addEventListener('click', openAddStopSmart);
@@ -861,7 +878,7 @@ function bindItineraryEvents(activeDayIdx) {
           const day = store.getActiveDay();
           const lastStop = day?.stops[day.stops.length - 1];
           const nextStart = lastStop?.startTime
-            ? addMinutesToTime(lastStop.startTime, (lastStop.duration || 60) + 30)
+            ? addMinutesToTime(lastStop.startTime, (lastStop.duration || 30) + 30)
             : '10:00';
           const added = store.addStop(activeDayIdx, {
             name: item.name,
@@ -870,7 +887,7 @@ function bindItineraryEvents(activeDayIdx) {
             lng: item.lng,
             category: item.category || 'sightseeing',
             startTime: nextStart,
-            duration: 90,
+            duration: 30,
           });
           if (added) {
             mapManager.focusStop(added);
@@ -949,6 +966,9 @@ function bindItineraryEvents(activeDayIdx) {
     if (action === 'edit-stop') {
       const stop = day?.stops.find((s) => s.id === stopId);
       if (stop) openStopModal({ mode: 'edit', stop, dayIndex: activeDayIdx });
+    } else if (action === 'pick-sticker') {
+      const stop = day?.stops.find((s) => s.id === stopId);
+      if (stop) openStickerPickerModal(stop);
     } else if (action === 'delete-stop') {
       const stop = day?.stops.find((s) => s.id === stopId);
       if (stop && confirm(`確定刪除「${stop.name}」？`)) {
@@ -1396,13 +1416,32 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
     name: prefill.name || '',
     category: prefill.category || 'sightseeing',
     startTime: prefill.startTime || '10:00',
-    duration: prefill.duration || 90,
+    duration: prefill.duration ?? 30,
     address: prefill.address || '',
     lat: prefill.lat ?? '',
     lng: prefill.lng ?? '',
     cost: prefill.cost || 0,
     notes: prefill.notes || '',
   };
+
+  // Parse startTime for 30-min quick slot selector + double-click exact minute input
+  const rawStart = (data.startTime || '10:00').trim();
+  const [initHStr, initMStr] = rawStart.includes(':') ? rawStart.split(':') : ['10', '00'];
+  let curHour = String(Math.min(23, Math.max(0, Number(initHStr) || 0))).padStart(2, '0');
+  let curMin = String(Math.min(59, Math.max(0, Number(initMStr) || 0))).padStart(2, '0');
+  const initialTimeVal = `${curHour}:${curMin}`;
+
+  const halfHourSlots = [];
+  for (let h = 0; h < 24; h++) {
+    const hh = String(h).padStart(2, '0');
+    halfHourSlots.push(`${hh}:00`, `${hh}:30`);
+  }
+  const hasCustomMinute = curMin !== '00' && curMin !== '30';
+  const timeSlotOptionsHtml =
+    (hasCustomMinute ? `<option value="${initialTimeVal}" data-custom-time="1" selected>${initialTimeVal}（精準）</option>` : '') +
+    halfHourSlots
+      .map((slot) => `<option value="${slot}" ${!hasCustomMinute && slot === initialTimeVal ? 'selected' : ''}>${slot}</option>`)
+      .join('');
 
   const dayOptions = trip.days
     .map((d, i) => `<option value="${i}" ${i === dayIndex ? 'selected' : ''}>Day ${i + 1}${d.title ? ` · ${escapeHtml(d.title)}` : ''}</option>`)
@@ -1421,6 +1460,12 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
   const costCurrencyOpts = Object.entries(CURRENCIES)
     .map(([k, v]) => `<option value="${k}" ${k === curCostCurrency ? 'selected' : ''}>${v.label}</option>`)
     .join('');
+
+  const curSticker = data.sticker || '';
+  const stickerSelectOpts = `<option value="" ${!curSticker ? 'selected' : ''}>✨ 自動按景點配對最可愛圖案</option>` +
+    Object.entries(STOP_STICKERS)
+      .map(([k, v]) => `<option value="${k}" ${k === curSticker ? 'selected' : ''}>${v.label}</option>`)
+      .join('');
 
   openModal(
     mode === 'edit' ? '編輯景點行程' : '新增景點到行程',
@@ -1449,13 +1494,35 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
           </div>
 
           <div class="form-field">
-            <label class="form-label">開始時間</label>
-            <input class="form-input" type="time" name="startTime" value="${escapeHtml(data.startTime || '')}" />
+            <label class="form-label">到達 / 開始時間</label>
+            <div class="time-picker-row">
+              <select class="form-select time-slot-select" id="stop-time-slot" aria-label="每 30 分鐘選擇到達時間">
+                ${timeSlotOptionsHtml}
+              </select>
+              <div class="minute-fine-wrap" title="雙擊分鐘數可精準修改（例如改為 43）">
+                <span class="minute-fine-colon">:</span>
+                <button type="button" class="minute-fine-btn" id="btn-minute-fine" aria-label="雙擊精準修改分鐘">${curMin}</button>
+                <input
+                  type="number"
+                  class="minute-fine-input hidden"
+                  id="input-minute-fine"
+                  min="0"
+                  max="59"
+                  step="1"
+                  inputmode="numeric"
+                  value="${Number(curMin)}"
+                  aria-label="精準分鐘數"
+                />
+              </div>
+              <input type="hidden" name="startTime" id="stop-start-time-hidden" value="${initialTimeVal}" />
+            </div>
+            <div class="field-hint">每 30 分鐘快選 · 雙擊分鐘數可精準改（如 43）</div>
           </div>
 
           <div class="form-field">
             <label class="form-label">預計停留（分鐘）</label>
-            <input class="form-input" type="number" name="duration" min="5" step="5" value="${Number(data.duration) || 60}" />
+            <input class="form-input" type="number" name="duration" min="1" step="1" value="${Math.max(1, Number(data.duration) || 30)}" />
+            <div class="field-hint">預設 30 分鐘 · 可微調至每 1 分鐘</div>
           </div>
 
           <div class="form-field full">
@@ -1485,9 +1552,14 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
 
           <div class="form-field full" id="stop-cost-preview" style="margin-top:-6px;font-size:12px;font-weight:600;color:var(--brand);"></div>
 
-          <div class="form-field full">
+          <div class="form-field">
             <label class="form-label">前往下一站交通方式</label>
             <select class="form-select" name="transportToNext">${transportOptions}</select>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label">景點可愛貼紙</label>
+            <select class="form-select" name="sticker">${stickerSelectOpts}</select>
           </div>
 
           <div class="form-field full">
@@ -1507,6 +1579,97 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
   const mSearch = document.getElementById('modal-place-search');
   const mDrop = document.getElementById('modal-search-dropdown');
   const form = document.getElementById('stop-form');
+
+  // 30-min quick slot + double-click / double-tap exact minute logic
+  const timeSlotSel = document.getElementById('stop-time-slot');
+  const btnMinFine = document.getElementById('btn-minute-fine');
+  const inputMinFine = document.getElementById('input-minute-fine');
+  const hiddenStartTime = document.getElementById('stop-start-time-hidden');
+
+  const syncStartTime = (hh, mm) => {
+    curHour = String(Math.min(23, Math.max(0, Number(hh) || 0))).padStart(2, '0');
+    curMin = String(Math.min(59, Math.max(0, Number(mm) || 0))).padStart(2, '0');
+    const combined = `${curHour}:${curMin}`;
+    if (hiddenStartTime) hiddenStartTime.value = combined;
+    if (btnMinFine) btnMinFine.textContent = curMin;
+    if (inputMinFine && document.activeElement !== inputMinFine) {
+      inputMinFine.value = Number(curMin);
+    }
+
+    if (timeSlotSel) {
+      const oldCustom = timeSlotSel.querySelector('option[data-custom-time="1"]');
+      if (oldCustom) oldCustom.remove();
+      if (curMin !== '00' && curMin !== '30') {
+        const opt = document.createElement('option');
+        opt.value = combined;
+        opt.dataset.customTime = '1';
+        opt.textContent = `${combined}（精準）`;
+        timeSlotSel.insertBefore(opt, timeSlotSel.firstChild);
+      }
+      timeSlotSel.value = combined;
+    }
+  };
+
+  timeSlotSel?.addEventListener('change', (e) => {
+    const val = e.target.value;
+    if (val && val.includes(':')) {
+      const [h, m] = val.split(':');
+      syncStartTime(h, m);
+    }
+  });
+
+  const enterFineMinuteEdit = () => {
+    if (!btnMinFine || !inputMinFine) return;
+    btnMinFine.classList.add('hidden');
+    inputMinFine.classList.remove('hidden');
+    inputMinFine.value = curMin;
+    inputMinFine.focus();
+    inputMinFine.select();
+  };
+
+  const commitFineMinuteEdit = () => {
+    if (!btnMinFine || !inputMinFine) return;
+    const parsed = Math.min(59, Math.max(0, Math.floor(Number(inputMinFine.value) || 0)));
+    syncStartTime(curHour, parsed);
+    inputMinFine.classList.add('hidden');
+    btnMinFine.classList.remove('hidden');
+  };
+
+  // Works reliably on BOTH desktop mouse double-click AND mobile/Duo double-tap!
+  let lastMinTap = 0;
+  btnMinFine?.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    enterFineMinuteEdit();
+  });
+  btnMinFine?.addEventListener('click', () => {
+    const now = Date.now();
+    if (now - lastMinTap < 420) {
+      lastMinTap = 0;
+      enterFineMinuteEdit();
+    } else {
+      lastMinTap = now;
+    }
+  });
+
+  inputMinFine?.addEventListener('input', () => {
+    const raw = inputMinFine.value.trim();
+    if (raw === '') return;
+    const clamped = Math.min(59, Math.max(0, Math.floor(Number(raw) || 0)));
+    curMin = String(clamped).padStart(2, '0');
+    if (hiddenStartTime) hiddenStartTime.value = `${curHour}:${curMin}`;
+  });
+  inputMinFine?.addEventListener('blur', commitFineMinuteEdit);
+  inputMinFine?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitFineMinuteEdit();
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      inputMinFine.value = curMin;
+      commitFineMinuteEdit();
+    }
+  });
+
   const costInput = document.getElementById('stop-cost-input');
   const costCurSel = document.getElementById('stop-currency-select');
   const costPreview = document.getElementById('stop-cost-preview');
@@ -1579,12 +1742,13 @@ function openStopModal({ mode = 'add', stop = null, dayIndex = 0, prefill = {} }
       name: fd.get('name'),
       category: fd.get('category'),
       startTime: fd.get('startTime'),
-      duration: Number(fd.get('duration')) || 60,
+      duration: Math.max(1, Number(fd.get('duration')) || 30),
       address: fd.get('address'),
       lat: fd.get('lat') !== '' ? Number(fd.get('lat')) : null,
       lng: fd.get('lng') !== '' ? Number(fd.get('lng')) : null,
       cost: Number(fd.get('cost')) || 0,
       costCurrency: fd.get('costCurrency') || trip.currency || 'MOP',
+      sticker: fd.get('sticker') || '',
       transportToNext: normalizeTransportMode(fd.get('transportToNext')),
       notes: fd.get('notes'),
     };
@@ -2065,6 +2229,52 @@ function openPlaceNavModal(stop) {
   );
 
   document.getElementById('btn-close-place-nav')?.addEventListener('click', closeModal);
+}
+
+// 8. 1-Tap Kawaii Sticker Picker Modal for any Stop Card
+function openStickerPickerModal(stop) {
+  const activeKey = getStopStickerKey(stop);
+  const isAuto = !stop.sticker;
+
+  openModal(
+    `更換「${stop.name}」可愛貼紙`,
+    `
+      <p style="margin:0 0 12px;font-size:12.5px;font-weight:600;color:var(--text-secondary);">
+        揀一個你鍾意嘅可愛日系小圖案貼喺行程卡上面 ✨
+      </p>
+      <div class="sticker-picker-grid">
+        ${Object.entries(STOP_STICKERS)
+          .map(
+            ([key, meta]) => `
+            <button type="button" class="sticker-option-btn ${!isAuto && key === activeKey ? 'active' : ''}" data-choose-sticker="${key}">
+              ${meta.svg}
+              <span>${escapeHtml(meta.label)}</span>
+            </button>`
+          )
+          .join('')}
+      </div>
+    `,
+    `
+      <button class="btn btn-sm" id="btn-sticker-auto" style="margin-right:auto;">✨ 恢復自動配對</button>
+      <button class="btn" id="btn-close-sticker">關閉</button>
+    `
+  );
+
+  document.getElementById('btn-close-sticker')?.addEventListener('click', closeModal);
+  document.getElementById('btn-sticker-auto')?.addEventListener('click', () => {
+    store.updateStop(stop.id, { sticker: '' });
+    closeModal();
+    showToast('已切換回自動配對可愛貼紙 ✨');
+  });
+
+  els.modalRoot.querySelectorAll('[data-choose-sticker]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.chooseSticker;
+      store.updateStop(stop.id, { sticker: key });
+      closeModal();
+      showToast(`已換上「${STOP_STICKERS[key]?.label || ''}」貼紙！`);
+    });
+  });
 }
 
 function buildPrintSheet(trip) {
