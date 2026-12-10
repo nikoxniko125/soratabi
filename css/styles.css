@@ -264,6 +264,19 @@ a {
   flex-shrink: 0;
 }
 
+.brand-mark-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+.brand-mark-btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
 .brand-logo {
   width: 38px;
   height: 38px;
@@ -567,6 +580,358 @@ a {
   background: var(--danger-soft);
   color: var(--danger);
   border-color: #f6c2c0;
+}
+
+/* ================= HOME VIEW (空旅・SoraTabi 首頁) ================= */
+.home-view {
+  height: calc(100dvh - var(--header-h));
+  overflow-y: auto;
+  background: var(--bg-app);
+  padding: 24px 18px 48px;
+}
+
+.home-container {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.home-hero {
+  background: linear-gradient(135deg, #e7f3fc 0%, #fff1e8 60%, #fef7ec 100%);
+  border: 1.5px solid var(--border);
+  border-radius: 26px;
+  padding: 24px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 24px;
+}
+
+[data-theme="dark"] .home-hero {
+  background: linear-gradient(135deg, rgba(91, 145, 184, 0.22) 0%, rgba(232, 116, 85, 0.15) 60%, rgba(27, 38, 59, 0.95) 100%);
+}
+
+.home-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.home-hero-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 19px;
+  overflow: hidden;
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 8px 20px rgba(91, 145, 184, 0.26);
+  flex-shrink: 0;
+}
+
+.home-hero-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-greeting {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--brand);
+  margin-bottom: 3px;
+}
+
+.home-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.home-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.home-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 253, 250, 0.85);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .home-stat-pill {
+  background: rgba(27, 38, 59, 0.78);
+}
+
+.home-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.home-section-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.trips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 16px;
+}
+
+.trip-card {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.trip-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--card-accent, var(--brand));
+}
+
+.trip-card-ribbon {
+  height: 8px;
+  background: linear-gradient(90deg, var(--card-accent, var(--brand)), color-mix(in srgb, var(--card-accent, var(--brand)) 55%, #f6c2a8));
+}
+
+.trip-card-body {
+  padding: 15px 17px 13px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.trip-card-top-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.trip-dest-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--card-accent, var(--brand)) 13%, var(--bg-surface));
+  color: var(--card-accent, var(--brand));
+}
+
+.trip-countdown-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--coral-soft);
+  color: var(--coral);
+}
+
+.trip-countdown-pill.ongoing {
+  background: #eaf7f0;
+  color: #2f7a57;
+}
+
+.trip-countdown-pill.past {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+[data-theme="dark"] .trip-countdown-pill.ongoing {
+  background: rgba(110, 196, 155, 0.18);
+  color: #8ee0b9;
+}
+
+.trip-card-title {
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 900;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.trip-card-date {
+  margin-top: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.trip-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.trip-card-preview {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.trip-preview-chip {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-card-footer {
+  padding: 10px 14px;
+  background: var(--bg-app);
+  border-top: 1px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.trip-card-open-hint {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--card-accent, var(--brand));
+}
+
+.trip-card-add {
+  border: 2px dashed var(--border-strong);
+  border-radius: 22px;
+  background: transparent;
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 20px;
+  transition: all 0.16s ease;
+}
+
+.trip-card-add:hover {
+  border-color: var(--coral);
+  color: var(--coral);
+  background: var(--coral-soft);
+  transform: translateY(-2px);
+}
+
+.trip-card-add-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: var(--shadow-xs);
+}
+
+.home-footer {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1.5px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.home-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .home-view {
+    padding: 16px 12px 36px;
+  }
+  .home-hero {
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+  .home-hero-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+  }
+  .home-title {
+    font-size: 20px;
+  }
+  .trips-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ================= MAIN SPLIT LAYOUT ================= */

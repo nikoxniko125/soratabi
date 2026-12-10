@@ -32,6 +32,8 @@ const googleRouteCache = new Map();
 
 // DOM refs
 const els = {
+  btnBackHome: document.getElementById('btn-back-home'),
+  btnBrandHome: document.getElementById('btn-brand-home'),
   brandLogo: document.getElementById('brand-logo'),
   tripMenuWrap: document.getElementById('trip-menu-wrap'),
   btnTripMenu: document.getElementById('btn-trip-menu'),
@@ -43,6 +45,7 @@ const els = {
   btnApiSettings: document.getElementById('btn-api-settings'),
   apiStatusText: document.getElementById('api-status-text'),
   btnExport: document.getElementById('btn-export'),
+  homeView: document.getElementById('home-view'),
   workspace: document.getElementById('app-workspace'),
   tripHero: document.getElementById('trip-hero'),
   sectionTabs: document.getElementById('section-tabs'),
@@ -146,6 +149,9 @@ const mapManager = new MapManager({
       els.labelInteractiveMap.textContent = '互動路線地圖';
       els.btnTileStyle?.classList.remove('hidden');
     }
+    if (store.state.currentView === 'home') {
+      renderHomeView();
+    }
   },
   onRouteComputed: (cacheKey, info) => {
     googleRouteCache.set(cacheKey, info);
@@ -175,7 +181,12 @@ function toggleTripMenu() {
 }
 
 function renderHeader() {
-  const { trips, activeTripId } = store.state;
+  const { trips, activeTripId, currentView } = store.state;
+  const isHome = currentView === 'home';
+
+  els.btnBackHome.classList.toggle('hidden', isHome);
+  els.tripMenuWrap.classList.toggle('hidden', isHome);
+
   const itemsHtml = trips
     .map((t) => {
       const isActive = t.id === activeTripId;
@@ -192,15 +203,27 @@ function renderHeader() {
     .join('');
 
   els.tripMenuDropdown.innerHTML = `
+    <button class="trip-menu-item" type="button" id="btn-menu-go-home" role="menuitem">
+      <div style="display:flex;align-items:center;gap:7px;font-weight:800;color:var(--brand);">
+        <span class="icon icon-sm">${ICONS.home}</span>
+        <span>返回首頁（所有旅程）</span>
+      </div>
+    </button>
+    <hr class="trip-menu-divider" />
     <div class="trip-menu-header">切換我的行程（${trips.length}）</div>
     ${itemsHtml}
     <hr class="trip-menu-divider" />
     <button class="trip-menu-add" type="button" id="btn-menu-new-trip">＋ 建立全新旅程</button>
   `;
 
+  document.getElementById('btn-menu-go-home')?.addEventListener('click', () => {
+    closeTripMenu();
+    store.setView('home');
+  });
+
   els.tripMenuDropdown.querySelectorAll('[data-trip-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      store.setActiveTrip(btn.dataset.tripId);
+      store.openTrip(btn.dataset.tripId);
       closeTripMenu();
     });
   });
@@ -208,6 +231,217 @@ function renderHeader() {
   document.getElementById('btn-menu-new-trip')?.addEventListener('click', () => {
     closeTripMenu();
     openTripModal('create');
+  });
+}
+
+// ================= HOME VIEW RENDERING =================
+function getTripCountdownInfo(trip) {
+  if (!trip.startDate) return null;
+  const start = new Date(`${trip.startDate}T00:00:00`);
+  if (Number.isNaN(start.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((start.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
+  const endDays = diffDays + Math.max(1, trip.days.length) - 1;
+  if (diffDays > 0) return { label: `還有 ${diffDays} 日出發`, status: 'upcoming', diffDays };
+  if (endDays >= 0) return { label: '✈️ 旅程進行中', status: 'ongoing', diffDays: 0 };
+  return { label: '已完成回憶', status: 'past', diffDays };
+}
+
+function getTimeGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return '早安 ☀️ 準備好規劃下一趟旅程未？';
+  if (h < 18) return '午安 🌤️ 繼續整理你嘅心水行程吧！';
+  return '晚安 🌙 慢慢排下一次出走嘅行程手帳～';
+}
+
+function renderHomeView() {
+  const { trips } = store.state;
+  const homeCurrency = store.settings.homeCurrency || 'MOP';
+  const rates = store.settings.exchangeRates;
+
+  const totalStopsAll = trips.reduce(
+    (sum, t) => sum + t.days.reduce((ds, d) => ds + d.stops.length, 0),
+    0
+  );
+
+  // Nearest upcoming trip countdown
+  let nearestPill = '';
+  const upcoming = trips
+    .map((t) => ({ trip: t, info: getTripCountdownInfo(t) }))
+    .filter((x) => x.info && (x.info.status === 'upcoming' || x.info.status === 'ongoing'))
+    .sort((a, b) => a.info.diffDays - b.info.diffDays);
+
+  if (upcoming.length > 0) {
+    const first = upcoming[0];
+    nearestPill = first.info.status === 'ongoing'
+      ? `<span class="home-stat-pill">✈️ 「${escapeHtml(first.trip.title)}」進行中！</span>`
+      : `<span class="home-stat-pill">⏳ 距離「${escapeHtml(first.trip.title)}」仲有 ${first.info.diffDays} 日</span>`;
+  }
+
+  const cardsHtml = trips
+    .map((trip, idx) => {
+      const accent = getDayColor(idx);
+      const countdown = getTripCountdownInfo(trip);
+      const startLabel = getDayDateLabel(trip.startDate, 0);
+      const endLabel = getDayDateLabel(trip.startDate, Math.max(0, trip.days.length - 1));
+
+      const stopCount = trip.days.reduce((sum, d) => sum + d.stops.length, 0);
+      const stopCost = trip.days.reduce(
+        (s, d) => s + d.stops.reduce((a, st) => a + convertCurrency(Number(st.cost) || 0, st.costCurrency || trip.currency, trip.currency, rates), 0),
+        0
+      );
+      const extraCost = (trip.expenses || []).reduce(
+        (s, e) => s + convertCurrency(Number(e.amount) || 0, e.currency || trip.currency, trip.currency, rates),
+        0
+      );
+      const totalSpent = stopCost + extraCost;
+      const converted = formatConvertedBadge(totalSpent, trip.currency, homeCurrency, rates);
+
+      const chkTotal = (trip.checklist || []).length;
+      const chkDone = (trip.checklist || []).filter((c) => c.done).length;
+
+      const previewStops = trip.days.flatMap((d) => d.stops).slice(0, 3);
+      const previewHtml = previewStops.length > 0
+        ? `<div class="trip-card-preview">${previewStops.map((s) => `<span class="trip-preview-chip">📍 ${escapeHtml(s.name)}</span>`).join('')}${stopCount > 3 ? `<span class="trip-preview-chip">+${stopCount - 3}</span>` : ''}</div>`
+        : `<div class="trip-card-preview"><span class="trip-preview-chip">暫未加入景點，點擊開始規劃 ✨</span></div>`;
+
+      return `
+        <article class="trip-card" data-open-trip="${escapeHtml(trip.id)}" style="--card-accent:${accent}">
+          <div class="trip-card-ribbon"></div>
+          <div class="trip-card-body">
+            <div class="trip-card-top-meta">
+              <span class="trip-dest-pill">📍 ${escapeHtml(trip.destination || '未設定目的地')}</span>
+              ${countdown ? `<span class="trip-countdown-pill ${countdown.status}">${escapeHtml(countdown.label)}</span>` : ''}
+            </div>
+            <h3 class="trip-card-title">${escapeHtml(trip.title)}</h3>
+            <div class="trip-card-date">
+              <span class="icon icon-sm">${ICONS.calendar}</span>
+              <span>${startLabel ? `${startLabel}${trip.days.length > 1 ? ` – ${endLabel}` : ''}` : '未定日期'} · 共 ${trip.days.length} 日</span>
+            </div>
+            <div class="trip-card-stats">
+              <span>🗺️ ${stopCount} 個景點</span>
+              <span>💰 ${formatMoney(totalSpent, trip.currency)}${converted ? ` <span class="converted-sub">(${converted})</span>` : ''}</span>
+              ${chkTotal > 0 ? `<span>✅ 清單 ${chkDone}/${chkTotal}</span>` : ''}
+            </div>
+            ${previewHtml}
+          </div>
+          <div class="trip-card-footer">
+            <span class="trip-card-open-hint">進入行程 →</span>
+            <div class="stop-actions-group">
+              <button class="stop-mini-btn" type="button" data-home-action="edit" data-trip-id="${escapeHtml(trip.id)}" title="編輯旅程設定">
+                <span class="icon icon-sm">${ICONS.edit}</span>設定
+              </button>
+              <button class="stop-mini-btn" type="button" data-home-action="duplicate" data-trip-id="${escapeHtml(trip.id)}" title="複製此旅程">
+                <span class="icon icon-sm">${ICONS.copy}</span>複製
+              </button>
+              ${trips.length > 1 ? `
+                <button class="stop-mini-btn danger" type="button" data-home-action="delete" data-trip-id="${escapeHtml(trip.id)}" title="刪除旅程">
+                  <span class="icon icon-sm">${ICONS.trash}</span>
+                </button>` : ''}
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+
+  const apiBtnClass = els.btnApiSettings.className;
+  const apiBtnText = els.apiStatusText.textContent;
+
+  els.homeView.innerHTML = `
+    <div class="home-container">
+      <div class="home-hero">
+        <div class="home-hero-brand">
+          <div class="home-hero-icon">
+            <img src="./assets/soratabi-icon.png?v=2" alt="空旅・SoraTabi" />
+          </div>
+          <div style="min-width:0;">
+            <div class="home-greeting">${getTimeGreeting()}</div>
+            <h1 class="home-title">
+              <span>空旅・SoraTabi</span>
+              <span class="brand-stamp" aria-hidden="true">旅</span>
+            </h1>
+            <p class="home-subtitle">そらたび · 你嘅專屬日系旅遊行程手帳</p>
+            <div class="home-stats-row">
+              <span class="home-stat-pill">🗂️ ${trips.length} 個旅程</span>
+              <span class="home-stat-pill">📍 ${totalStopsAll} 個景點</span>
+              ${nearestPill}
+            </div>
+          </div>
+        </div>
+        <div class="home-hero-actions">
+          <button class="btn btn-primary" type="button" id="btn-home-new-trip">＋ 建立全新旅程</button>
+          <button class="btn" type="button" id="btn-home-import">
+            <span class="icon icon-sm">${ICONS.upload}</span>匯入 / 備份
+          </button>
+        </div>
+      </div>
+
+      <div class="home-section-header">
+        <h2 class="home-section-title">✈️ 我的旅程（${trips.length}）</h2>
+        <span style="font-size:12px;font-weight:600;color:var(--text-muted);">點擊卡片即可進入編輯行程與地圖</span>
+      </div>
+
+      <div class="trips-grid">
+        ${cardsHtml}
+        <button class="trip-card-add" type="button" id="btn-home-card-add">
+          <div class="trip-card-add-circle">＋</div>
+          <div style="font-size:14.5px;font-weight:800;">規劃下一個新旅程</div>
+          <div style="font-size:12px;opacity:0.8;">自訂目的地、日期、貨幣與預算</div>
+        </button>
+      </div>
+
+      <footer class="home-footer">
+        <div class="home-footer-actions">
+          <button class="${escapeHtml(apiBtnClass)}" type="button" id="btn-home-api-settings">${escapeHtml(apiBtnText)}</button>
+          <button class="btn btn-sm" type="button" id="btn-home-export">
+            <span class="icon icon-sm">${ICONS.share}</span>備份 / 匯出旅程
+          </button>
+        </div>
+        <div class="save-badge">
+          <span class="save-dot"></span>
+          <span>所有行程均自動儲存在此裝置</span>
+        </div>
+      </footer>
+    </div>
+  `;
+
+  // Bind Home events
+  document.getElementById('btn-home-new-trip')?.addEventListener('click', () => openTripModal('create'));
+  document.getElementById('btn-home-card-add')?.addEventListener('click', () => openTripModal('create'));
+  document.getElementById('btn-home-import')?.addEventListener('click', () => openExportModal());
+  document.getElementById('btn-home-export')?.addEventListener('click', () => openExportModal());
+  document.getElementById('btn-home-api-settings')?.addEventListener('click', () => openApiSettingsModal());
+
+  els.homeView.querySelectorAll('.trip-card[data-open-trip]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      store.openTrip(card.dataset.openTrip);
+    });
+  });
+
+  els.homeView.querySelectorAll('[data-home-action]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const action = btn.dataset.homeAction;
+      const tripId = btn.dataset.tripId;
+      const target = store.state.trips.find((t) => t.id === tripId);
+      if (!target) return;
+
+      if (action === 'edit') {
+        store.state.activeTripId = tripId;
+        openTripModal('edit');
+      } else if (action === 'duplicate') {
+        store.duplicateTrip(tripId);
+        showToast(`已複製「${target.title}」`);
+      } else if (action === 'delete') {
+        if (confirm(`確定要刪除「${target.title}」？刪除後無法還原。`)) {
+          store.deleteTripById(tripId);
+          showToast('已刪除旅程');
+        }
+      }
+    });
   });
 }
 
@@ -1837,6 +2071,18 @@ function buildPrintSheet(trip) {
 }
 
 // ================= GLOBAL UI LISTENERS =================
+els.btnBackHome.addEventListener('click', () => {
+  closeTripMenu();
+  store.setView('home');
+});
+
+els.btnBrandHome.addEventListener('click', () => {
+  closeTripMenu();
+  if (store.state.currentView !== 'home') {
+    store.setView('home');
+  }
+});
+
 els.btnTripMenu.addEventListener('click', (e) => {
   e.stopPropagation();
   toggleTripMenu();
@@ -1953,6 +2199,18 @@ function renderAll(changeType = 'all') {
 
   applyTheme(store.settings.theme);
   renderHeader();
+
+  const isHome = store.state.currentView === 'home';
+  els.homeView.classList.toggle('hidden', !isHome);
+  els.workspace.classList.toggle('hidden', isHome);
+  els.mobileSwitch.classList.toggle('hidden', isHome);
+
+  if (isHome) {
+    renderHomeView();
+    if (changeType !== 'init') flashSaved();
+    return;
+  }
+
   renderTripHero();
   renderTabs();
   renderMapControls();
@@ -1968,6 +2226,10 @@ function renderAll(changeType = 'all') {
     store.state.selectedStopId,
     store.state.showAllDaysOnMap
   );
+  if (changeType === 'trip' || changeType === 'view') {
+    mapManager.invalidateSize();
+    setTimeout(() => mapManager.fitBounds(), 180);
+  }
 
   if (changeType !== 'init') flashSaved();
 }

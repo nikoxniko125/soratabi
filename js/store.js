@@ -31,6 +31,7 @@ class TripStore {
             selectedStopId: parsed.selectedStopId || null,
             activeTab: parsed.activeTab || 'itinerary',
             showAllDaysOnMap: Boolean(parsed.showAllDaysOnMap),
+            currentView: 'home', // Always open to Home screen on fresh launch
           };
         }
       }
@@ -46,6 +47,7 @@ class TripStore {
       selectedStopId: trips[0].days[0]?.stops[0]?.id || null,
       activeTab: 'itinerary',
       showAllDaysOnMap: false,
+      currentView: 'home',
     };
   }
 
@@ -118,12 +120,30 @@ class TripStore {
   }
 
   // --- Navigation & UI state ---
+  setView(view) {
+    this.state.currentView = view === 'trip' ? 'trip' : 'home';
+    this._emit('view');
+  }
+
+  openTrip(tripId) {
+    const trip = this.state.trips.find((t) => t.id === tripId);
+    if (!trip) return;
+    if (this.state.activeTripId !== trip.id) {
+      this.state.activeTripId = trip.id;
+      this.state.activeDayIndex = 0;
+      this.state.selectedStopId = trip.days[0]?.stops[0]?.id || null;
+    }
+    this.state.currentView = 'trip';
+    this._emit('trip');
+  }
+
   setActiveTrip(tripId) {
     const trip = this.state.trips.find((t) => t.id === tripId);
     if (!trip) return;
     this.state.activeTripId = trip.id;
     this.state.activeDayIndex = 0;
     this.state.selectedStopId = trip.days[0]?.stops[0]?.id || null;
+    this.state.currentView = 'trip';
     this._emit('trip');
   }
 
@@ -249,8 +269,41 @@ class TripStore {
     this.state.activeDayIndex = 0;
     this.state.selectedStopId = null;
     this.state.activeTab = 'itinerary';
+    this.state.currentView = 'trip';
     this._emit('trip');
     return newTrip;
+  }
+
+  duplicateTrip(tripId) {
+    const orig = this.state.trips.find((t) => t.id === tripId);
+    if (!orig) return null;
+    const copy = deepClone(orig);
+    copy.id = uid('trip');
+    copy.title = `${orig.title}（副本）`;
+    copy.days = copy.days.map((d) => ({
+      ...d,
+      id: uid('day'),
+      stops: d.stops.map((s) => ({ ...s, id: uid('stop') })),
+    }));
+    copy.expenses = (copy.expenses || []).map((e) => ({ ...e, id: uid('exp') }));
+    copy.checklist = (copy.checklist || []).map((c) => ({ ...c, id: uid('chk') }));
+    this.state.trips.unshift(copy);
+    this._emit('trip');
+    return copy;
+  }
+
+  deleteTripById(tripId) {
+    if (this.state.trips.length <= 1) return false;
+    const idx = this.state.trips.findIndex((t) => t.id === tripId);
+    if (idx === -1) return false;
+    this.state.trips.splice(idx, 1);
+    if (this.state.activeTripId === tripId) {
+      this.state.activeTripId = this.state.trips[0].id;
+      this.state.activeDayIndex = 0;
+      this.state.selectedStopId = this.state.trips[0].days[0]?.stops[0]?.id || null;
+    }
+    this._emit('trip');
+    return true;
   }
 
   updateActiveTrip(updates) {

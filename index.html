@@ -37,7 +37,11 @@
   <!-- TOP HEADER -->
   <header class="app-header">
     <div class="header-left">
-      <div class="brand-mark">
+      <button id="btn-back-home" class="btn btn-ghost btn-icon hidden" title="返回首頁" aria-label="返回首頁">
+        <span class="icon icon-sm" data-icon="arrowLeft"></span>
+      </button>
+
+      <button id="btn-brand-home" class="brand-mark brand-mark-btn" type="button" title="返回空旅・SoraTabi 首頁">
         <div class="brand-logo" id="brand-logo">
           <img src="./assets/soratabi-icon.png?v=2" alt="空旅・SoraTabi 圖示" class="brand-logo-img" />
         </div>
@@ -45,7 +49,7 @@
           <span class="brand-text">空旅・SoraTabi</span>
           <span class="brand-stamp" aria-hidden="true">旅</span>
         </div>
-      </div>
+      </button>
     </div>
 
     <div class="header-right">
@@ -67,8 +71,11 @@
     </div>
   </header>
 
-  <!-- MAIN SPLIT WORKSPACE -->
-  <main class="app-workspace" id="app-workspace">
+  <!-- HOME VIEW (Landing Page) -->
+  <section class="home-view" id="home-view" aria-label="首頁與所有旅程"></section>
+
+  <!-- MAIN SPLIT WORKSPACE (Trip Editor) -->
+  <main class="app-workspace hidden" id="app-workspace">
     <!-- LEFT PANEL: ITINERARY, BUDGET, CHECKLIST, NOTES -->
     <aside class="left-pane">
       <div class="trip-hero" id="trip-hero"></div>
