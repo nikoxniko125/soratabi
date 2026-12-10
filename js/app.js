@@ -2,6 +2,16 @@
 
 import { APP_CONFIG } from './config.js';
 import { ICONS } from './icons.js';
+import {
+  getTripStampSvg,
+  KAWAII_CLOUD_SMILE,
+  MASCOT_BUDGET,
+  MASCOT_CHECKLIST,
+  MASCOT_EMPTY_DAY,
+  MASCOT_HERO_SCENE,
+  MASCOT_NOTES,
+  MASCOT_PEEK_MINI,
+} from './illustrations.js';
 import { MapManager } from './map-manager.js';
 import { PACKING_TEMPLATE } from './sample-data.js';
 import { store } from './store.js';
@@ -314,10 +324,15 @@ function renderHomeView() {
               <span class="trip-dest-pill">📍 ${escapeHtml(trip.destination || '未設定目的地')}</span>
               ${countdown ? `<span class="trip-countdown-pill ${countdown.status}">${escapeHtml(countdown.label)}</span>` : ''}
             </div>
-            <h3 class="trip-card-title">${escapeHtml(trip.title)}</h3>
-            <div class="trip-card-date">
-              <span class="icon icon-sm">${ICONS.calendar}</span>
-              <span>${startLabel ? `${startLabel}${trip.days.length > 1 ? ` – ${endLabel}` : ''}` : '未定日期'} · 共 ${trip.days.length} 日</span>
+            <div class="trip-card-heading-row">
+              <div style="min-width:0;">
+                <h3 class="trip-card-title">${escapeHtml(trip.title)}</h3>
+                <div class="trip-card-date">
+                  <span class="icon icon-sm">${ICONS.calendar}</span>
+                  <span>${startLabel ? `${startLabel}${trip.days.length > 1 ? ` – ${endLabel}` : ''}` : '未定日期'} · 共 ${trip.days.length} 日</span>
+                </div>
+              </div>
+              ${getTripStampSvg(trip)}
             </div>
             <div class="trip-card-stats">
               <span>🗺️ ${stopCount} 個景點</span>
@@ -370,11 +385,14 @@ function renderHomeView() {
             </div>
           </div>
         </div>
-        <div class="home-hero-actions">
-          <button class="btn btn-primary" type="button" id="btn-home-new-trip">＋ 建立全新旅程</button>
-          <button class="btn" type="button" id="btn-home-import">
-            <span class="icon icon-sm">${ICONS.upload}</span>匯入 / 備份
-          </button>
+        <div class="home-hero-right">
+          <div class="home-hero-actions">
+            <button class="btn btn-primary" type="button" id="btn-home-new-trip">＋ 建立全新旅程</button>
+            <button class="btn" type="button" id="btn-home-import">
+              <span class="icon icon-sm">${ICONS.upload}</span>匯入 / 備份
+            </button>
+          </div>
+          ${MASCOT_HERO_SCENE}
         </div>
       </div>
 
@@ -386,9 +404,9 @@ function renderHomeView() {
       <div class="trips-grid">
         ${cardsHtml}
         <button class="trip-card-add" type="button" id="btn-home-card-add">
-          <div class="trip-card-add-circle">＋</div>
-          <div style="font-size:14.5px;font-weight:800;">規劃下一個新旅程</div>
-          <div style="font-size:12px;opacity:0.8;">自訂目的地、日期、貨幣與預算</div>
+          ${KAWAII_CLOUD_SMILE}
+          <div style="font-size:14.5px;font-weight:800;">＋ 規劃下一個新旅程</div>
+          <div style="font-size:12px;opacity:0.8;">同旅仔一齊自訂目的地、日期同預算</div>
         </button>
       </div>
 
@@ -467,13 +485,16 @@ function renderTripHero() {
 
   els.tripHero.innerHTML = `
     <div class="trip-hero-top">
-      <div style="min-width:0;">
-        <h1 class="trip-title">${escapeHtml(trip.title)}</h1>
-        <div class="trip-meta">
-          ${trip.destination ? `<span class="trip-meta-item"><span class="icon icon-sm">${ICONS.mapPin}</span>${escapeHtml(trip.destination)}</span>` : ''}
-          ${startLabel ? `<span class="trip-meta-item"><span class="icon icon-sm">${ICONS.calendar}</span>${startLabel}${trip.days.length > 1 ? ` – ${endLabel}` : ''}（${trip.days.length} 日）</span>` : ''}
-          <span class="trip-meta-item">📍 ${totalStops} 個景點</span>
-          <span class="trip-meta-item">💰 ${formatMoney(totalSpent, trip.currency)}${convertedTotal ? ` <span class="converted-sub">(${convertedTotal})</span>` : ''}</span>
+      <div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;">
+        ${MASCOT_PEEK_MINI}
+        <div style="min-width:0;">
+          <h1 class="trip-title">${escapeHtml(trip.title)}</h1>
+          <div class="trip-meta">
+            ${trip.destination ? `<span class="trip-meta-item"><span class="icon icon-sm">${ICONS.mapPin}</span>${escapeHtml(trip.destination)}</span>` : ''}
+            ${startLabel ? `<span class="trip-meta-item"><span class="icon icon-sm">${ICONS.calendar}</span>${startLabel}${trip.days.length > 1 ? ` – ${endLabel}` : ''}（${trip.days.length} 日）</span>` : ''}
+            <span class="trip-meta-item">📍 ${totalStops} 個景點</span>
+            <span class="trip-meta-item">💰 ${formatMoney(totalSpent, trip.currency)}${convertedTotal ? ` <span class="converted-sub">(${convertedTotal})</span>` : ''}</span>
+          </div>
         </div>
       </div>
       <button class="btn btn-ghost btn-icon" id="btn-edit-trip" title="編輯旅程設定">
@@ -590,9 +611,9 @@ function renderItineraryTab() {
   const stopsHtml = day.stops.length === 0
     ? `
       <div class="empty-state">
-        <div style="font-size:32px;">🗺️</div>
-        <h4>Day ${activeDayIdx + 1} 暫未安排景點</h4>
-        <p>你可以喺上面搜尋地點、點擊「新增景點」，或者直接喺地圖開啟「點地圖加景點」！</p>
+        ${MASCOT_EMPTY_DAY}
+        <h4>Day ${activeDayIdx + 1} 仲係空白手帳呀 ✨</h4>
+        <p>喺上面搜尋地點、點擊「新增景點」，或者喺地圖開啟「點地圖加景點」同旅仔一齊排行程！</p>
         <button class="btn btn-primary" id="btn-empty-add-stop">＋ 加入第一個景點</button>
       </div>
     `
@@ -1090,9 +1111,14 @@ function renderBudgetTab() {
 
   els.paneContent.innerHTML = `
     <div class="budget-summary-card">
-      <div class="budget-total-label">預計總開支（景點估算 + 固定開支）</div>
-      <div class="budget-total-value">${formatMoney(grandTotal, trip.currency)}</div>
-      ${grandConverted ? `<div style="font-size:14px;font-weight:650;opacity:0.95;margin-top:2px;">自動換算（${homeCurrency}）：${grandConverted}</div>` : ''}
+      <div class="kawaii-tab-banner">
+        <div>
+          <div class="budget-total-label">預計總開支（景點估算 + 固定開支）</div>
+          <div class="budget-total-value">${formatMoney(grandTotal, trip.currency)}</div>
+          ${grandConverted ? `<div style="font-size:14px;font-weight:650;opacity:0.95;margin-top:2px;">自動換算（${homeCurrency}）：${grandConverted}</div>` : ''}
+        </div>
+        ${MASCOT_BUDGET}
+      </div>
       ${target > 0 ? `
         <div class="budget-progress-track">
           <div class="budget-progress-fill ${isOver ? 'over' : ''}" style="width:${pct}%"></div>
@@ -1254,14 +1280,19 @@ function renderChecklistTab() {
 
   els.paneContent.innerHTML = `
     <div class="card-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>出發準備進度：${doneCount} / ${items.length} (${pct}%)</strong>
-        <button class="btn btn-sm" id="btn-apply-packing-tpl">＋ 套用常用清單</button>
-      </div>
-      <div class="checklist-progress">
-        <div class="checklist-progress-bar">
-          <div class="checklist-progress-fill" style="width:${pct}%"></div>
+      <div class="kawaii-tab-banner" style="margin-bottom:10px;">
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <strong>出發準備進度：${doneCount} / ${items.length} (${pct}%)</strong>
+            <button class="btn btn-sm" id="btn-apply-packing-tpl">＋ 套用常用清單</button>
+          </div>
+          <div class="checklist-progress" style="margin-bottom:0;">
+            <div class="checklist-progress-bar">
+              <div class="checklist-progress-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
         </div>
+        ${MASCOT_CHECKLIST}
       </div>
 
       <form id="form-add-chk" style="display:grid;grid-template-columns:1fr 110px auto;gap:6px;">
@@ -1306,10 +1337,13 @@ function renderNotesTab() {
 
   els.paneContent.innerHTML = `
     <div class="card-box">
-      <h3 class="card-box-title">
-        <span>旅程備忘錄與航班酒店資料</span>
-        <span style="font-size:11.5px;font-weight:500;color:var(--text-muted);">輸入即自動儲存</span>
-      </h3>
+      <div class="kawaii-tab-banner" style="margin-bottom:10px;">
+        <div>
+          <h3 class="card-box-title" style="margin-bottom:3px;">旅程備忘錄與航班酒店資料</h3>
+          <span style="font-size:11.5px;font-weight:500;color:var(--text-muted);">記低航班、訂位同手信清單 · 輸入即自動儲存</span>
+        </div>
+        ${MASCOT_NOTES}
+      </div>
       <textarea
         id="trip-notes-textarea"
         class="notes-textarea"

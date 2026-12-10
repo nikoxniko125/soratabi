@@ -586,7 +586,9 @@ a {
 .home-view {
   height: calc(100dvh - var(--header-h));
   overflow-y: auto;
-  background: var(--bg-app);
+  background-color: var(--bg-app);
+  background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 42%, transparent) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
   padding: 24px 18px 48px;
 }
 
@@ -946,7 +948,9 @@ a {
   width: 486px;
   min-width: 380px;
   max-width: 540px;
-  background: var(--bg-app);
+  background-color: var(--bg-app);
+  background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 35%, transparent) 1.1px, transparent 1.1px);
+  background-size: 20px 20px;
   border-right: 1.5px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -2497,6 +2501,107 @@ a {
   .map-selected-card {
     bottom: 68px;
     right: 16px;
+  }
+}
+
+/* ================= KAWAII MASCOT ILLUSTRATIONS & ANIMATIONS ================= */
+.kawaii-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.kawaii-hero-svg {
+  width: 215px;
+  height: auto;
+  color: var(--brand);
+}
+
+.kawaii-mini-mascot {
+  width: 46px;
+  height: 46px;
+  margin-top: -2px;
+}
+
+.kawaii-empty-svg {
+  width: 148px;
+  height: auto;
+  margin: 0 auto 4px;
+}
+
+.kawaii-tab-mascot {
+  width: 78px;
+  height: 68px;
+}
+
+.kawaii-cloud-mini {
+  width: 50px;
+  height: auto;
+}
+
+.kawaii-stamp-svg {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  transform: rotate(3deg);
+  transition: transform 0.2s ease;
+}
+
+.trip-card:hover .kawaii-stamp-svg {
+  transform: rotate(-3deg) scale(1.06);
+}
+
+.trip-card-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kawaii-tab-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-hero-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+@keyframes kawaiiFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-5px); }
+}
+
+@keyframes kawaiiTwinkle {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+
+.kawaii-float {
+  animation: kawaiiFloat 3.6s ease-in-out infinite;
+}
+
+.kawaii-twinkle {
+  animation: kawaiiTwinkle 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kawaii-float, .kawaii-twinkle {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .kawaii-hero-svg {
+    width: 165px;
+  }
+  .home-hero-right {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 
