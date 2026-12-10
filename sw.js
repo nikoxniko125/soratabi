@@ -1,6 +1,6 @@
 // Service Worker for 空旅・SoraTabi (PWA offline shell cache)
 
-const CACHE_NAME = 'soratabi-v12';
+const CACHE_NAME = 'soratabi-v13';
 const APP_SHELL = [
   './',
   './index.html',
@@ -39,8 +39,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Only cache same-origin app shell files; let maps, tiles, and live FX rates go directly to network
-  if (url.origin !== self.location.origin) return;
+  // Only cache same-origin app shell files; never cache /api/* serverless calls or external URLs
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   // Network-first for HTML/JS/CSS so Vercel deployments update immediately, falling back to cache when offline
   event.respondWith(

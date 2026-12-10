@@ -380,6 +380,56 @@ export function buildGoogleMapsDayRouteUrl(stops) {
   return url;
 }
 
+export const FLIGHT_STATUS_META = {
+  scheduled: { label: '預計準點', emoji: '🕒', color: '#5B91B8', bg: '#EAF4FB' },
+  ontime:    { label: '準點起飛', emoji: '🟢', color: '#2F7A57', bg: '#EAF7F0' },
+  early:     { label: '提前出發', emoji: '🩵', color: '#2B7A9E', bg: '#E6F5FB' },
+  delayed:   { label: '航班延誤', emoji: '🟡', color: '#B46916', bg: '#FFF5E5' },
+  boarding:  { label: '正在登機', emoji: '📣', color: '#D86142', bg: '#FFF0EB' },
+  cancelled: { label: '航班取消', emoji: '🔴', color: '#C93D3B', bg: '#FEF0EF' },
+  landed:    { label: '已降落',   emoji: '✅', color: '#3B8465', bg: '#EAF7F0' },
+};
+
+// Smart IATA flight code extractor (e.g. "Finnair AY531" -> "AY531", "CX 548" -> "CX548")
+export function extractFlightCode(text = '') {
+  const s = String(text || '').toUpperCase();
+  const match = s.match(/\b([A-Z]{2}|[A-Z]\d|\d[A-Z])\s*-?\s*(\d{1,4})\b/);
+  if (!match) return '';
+  return `${match[1]}${match[2]}`;
+}
+
+// 100% Free zero-API-key live flight lookup links
+export function buildFlightLookupLinks(flightCode) {
+  const code = (flightCode || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!code) return [];
+  return [
+    {
+      id: 'google',
+      name: 'Google 實時航班',
+      subtitle: '最準確 · 睇延誤/取消/航廈/登機口',
+      emoji: '🔍',
+      color: '#E87455',
+      url: `https://www.google.com/search?q=${encodeURIComponent(`${code} flight status`)}`,
+    },
+    {
+      id: 'fr24',
+      name: 'Flightradar24',
+      subtitle: '實時飛機雷達軌跡與機型',
+      emoji: '📡',
+      color: '#5B91B8',
+      url: `https://www.flightradar24.com/data/flights/${encodeURIComponent(code.toLowerCase())}`,
+    },
+    {
+      id: 'flightaware',
+      name: 'FlightAware',
+      subtitle: '起降倒數與歷史準點率',
+      emoji: '🛫',
+      color: '#5DA683',
+      url: `https://www.flightaware.com/live/flight/${encodeURIComponent(code)}`,
+    },
+  ];
+}
+
 // Generate clean shareable Cantonese text itinerary (great for WhatsApp / Telegram / LINE)
 export function generateShareableText(trip, homeCurrency = 'MOP', rates = DEFAULT_RATES_FROM_MOP) {
   const lines = [];
@@ -416,7 +466,11 @@ export function generateShareableText(trip, homeCurrency = 'MOP', rates = DEFAUL
           if (m) {
             const customDur = stop.customTransitMinutes > 0 ? ` · ${formatDuration(stop.customTransitMinutes)}` : '';
             const customNote = stop.customTransitNote ? ` (${stop.customTransitNote})` : '';
-            lines.push(`   ↓ ${m.emoji} ${m.label}${customDur}${customNote}`);
+            const fi = stop.flightInfo;
+            const gateBits = fi
+              ? [fi.terminal ? `航廈 ${fi.terminal}` : '', fi.gate ? `登機口 ${fi.gate}` : '', fi.seat ? `座位 ${fi.seat}` : ''].filter(Boolean).join(' · ')
+              : '';
+            lines.push(`   ↓ ${m.emoji} ${m.label}${customDur}${customNote}${gateBits ? ` [${gateBits}]` : ''}`);
           }
         }
       });

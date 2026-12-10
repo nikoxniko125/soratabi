@@ -20,6 +20,7 @@ import { PACKING_TEMPLATE } from './sample-data.js';
 import { store } from './store.js';
 import {
   addMinutesToTime,
+  buildFlightLookupLinks,
   buildGoogleMapsDayRouteUrl,
   buildGoogleMapsPlaceUrl,
   buildThirdPartyPlaceOptions,
@@ -30,6 +31,8 @@ import {
   estimateTransit,
   escapeHtml,
   EXPENSE_CATEGORIES,
+  extractFlightCode,
+  FLIGHT_STATUS_META,
   formatConvertedBadge,
   formatDuration,
   formatMoney,
@@ -642,6 +645,23 @@ function renderItineraryTab() {
               .map(([k, v]) => `<option value="${k}" ${k === modeKey ? 'selected' : ''}>${v.emoji} ${v.label}</option>`)
               .join('');
 
+            const detectedCode = stop.flightInfo?.code || extractFlightCode(stop.customTransitNote);
+            const isFlightLeg = modeKey === 'flight' || Boolean(detectedCode);
+            let flightPillHtml = '';
+            if (isFlightLeg) {
+              const fi = stop.flightInfo || {};
+              const stMeta = fi.status ? FLIGHT_STATUS_META[fi.status] : null;
+              const gateHint = [fi.terminal ? `T${String(fi.terminal).replace(/^T/i, '')}` : '', fi.gate ? `閘口 ${fi.gate}` : ''].filter(Boolean).join(' ');
+              const label = stMeta
+                ? `${stMeta.emoji} ${detectedCode || '航班'}${fi.delayMinutes >= 15 ? ` +${fi.delayMinutes}分` : ''}${gateHint ? ` · ${gateHint}` : ''}`
+                : `✈️ ${detectedCode ? `${detectedCode} 動態` : '查實時航班'}`;
+              flightPillHtml = `
+                <button class="transit-flight-btn" type="button" data-action="open-flight" data-from-id="${stop.id}" data-to-id="${nextStop.id}" title="查詢實時航班狀態、延誤／取消及登機口">
+                  ${escapeHtml(label)}
+                </button>
+              `;
+            }
+
             connectorHtml = `
               <div class="transit-connector">
                 <div class="transit-line"></div>
@@ -655,6 +675,7 @@ function renderItineraryTab() {
                   <button class="stop-mini-btn" type="button" data-action="edit-transit" data-from-id="${stop.id}" data-to-id="${nextStop.id}" title="自訂交通時間與班次" style="padding:2px 6px;">
                     <span class="icon icon-sm">${ICONS.edit}</span>
                   </button>
+                  ${flightPillHtml}
                   <button class="transit-nav-btn" type="button" data-action="open-leg-nav" data-from-id="${stop.id}" data-to-id="${nextStop.id}" title="選擇 Apple / Google / 高德 / 百度地圖開啟點對點導航">
                     導航 ↗
                   </button>
@@ -985,6 +1006,10 @@ function bindItineraryEvents(activeDayIdx) {
       const fromStop = day?.stops.find((s) => s.id === btn.dataset.fromId);
       const toStop = day?.stops.find((s) => s.id === btn.dataset.toId);
       if (fromStop && toStop) openEditTransitModal(fromStop, toStop);
+    } else if (action === 'open-flight') {
+      const fromStop = day?.stops.find((s) => s.id === btn.dataset.fromId);
+      const toStop = day?.stops.find((s) => s.id === btn.dataset.toId);
+      if (fromStop && toStop) openFlightStatusModal(fromStop, toStop);
     } else if (action === 'open-leg-nav') {
       const fromStop = day?.stops.find((s) => s.id === btn.dataset.fromId);
       const toStop = day?.stops.find((s) => s.id === btn.dataset.toId);
@@ -2144,15 +2169,30 @@ function openEditTransitModal(stopA, stopB) {
         <div class="form-field">
           <label class="form-label">航班／渡輪／車次備註（可選）</label>
           <input class="form-input" name="customTransitNote" value="${escapeHtml(stopA.customTransitNote || '')}" placeholder="例如：Finnair AY531、Tallink 渡輪、VR 火車" />
+          <div class="field-hint">輸入航班編號（如 AY531、CX548）會自動出現「✈️ 航班動態」按鈕！</div>
         </div>
       </form>
     `,
     `
       ${curMin > 0 || stopA.customTransitNote ? `<button class="btn btn-danger-ghost" id="btn-reset-transit" style="margin-right:auto;">恢復自動計算</button>` : ''}
+      ${modeKey === 'flight' || extractFlightCode(stopA.customTransitNote) ? `<button class="btn btn-sm" id="btn-jump-flight">✈️ 查實時航班</button>` : ''}
       <button class="btn" id="btn-cancel-transit">取消</button>
       <button class="btn btn-primary" id="btn-save-transit">儲存時間</button>
     `
   );
+
+  document.getElementById('btn-jump-flight')?.addEventListener('click', () => {
+    const form = document.getElementById('transit-edit-form');
+    const h = Number(form.hours.value) || 0;
+    const m = Number(form.mins.value) || 0;
+    const totalMin = h * 60 + m;
+    store.updateStopTransit(stopA.id, {
+      transportToNext: form.transportToNext.value,
+      customTransitMinutes: totalMin > 0 ? totalMin : null,
+      customTransitNote: form.customTransitNote.value,
+    });
+    openFlightStatusModal(stopA, stopB);
+  });
 
   document.getElementById('btn-fill-time-gap')?.addEventListener('click', () => {
     if (!gapMin) return;
@@ -2188,7 +2228,261 @@ function openEditTransitModal(stopA, stopB) {
   });
 }
 
-// 7. Third-Party Map Picker Modal (Single Place)
+// 7. Free Dual-Mode Live Flight Status & Cute Japanese Boarding Pass Modal
+function openFlightStatusModal(stopA, stopB) {
+  const existing = stopA.flightInfo || {};
+  let state = {
+    code: existing.code || extractFlightCode(stopA.customTransitNote) || '',
+    status: existing.status || 'scheduled',
+    delayMinutes: Number(existing.delayMinutes) || 0,
+    terminal: existing.terminal || '',
+    gate: existing.gate || '',
+    seat: existing.seat || '',
+    baggage: existing.baggage || '',
+    airline: existing.airline || '',
+    depScheduled: existing.depScheduled || '',
+    arrScheduled: existing.arrScheduled || '',
+    updatedAt: existing.updatedAt || null,
+    liveSource: Boolean(existing.liveSource),
+  };
+
+  let liveError = '';
+  let isFetching = false;
+
+  const renderModal = () => {
+    const stMeta = FLIGHT_STATUS_META[state.status] || FLIGHT_STATUS_META.scheduled;
+    const cleanCode = state.code.trim().toUpperCase().replace(/\s+/g, '');
+    const freeLinks = buildFlightLookupLinks(cleanCode);
+    const savedKey = store.settings.aviationStackApiKey || '';
+
+    const statusLabel = `${stMeta.emoji} ${stMeta.label}${state.status === 'delayed' && state.delayMinutes > 0 ? ` (+${state.delayMinutes}分)` : ''}`;
+    const updatedText = state.updatedAt
+      ? new Date(state.updatedAt).toLocaleString('zh-HK', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : '';
+
+    const statusOpts = Object.entries(FLIGHT_STATUS_META)
+      .map(([k, v]) => `<option value="${k}" ${k === state.status ? 'selected' : ''}>${v.emoji} ${v.label}</option>`)
+      .join('');
+
+    openModal(
+      '✈️ 實時航班動態與日系登機證',
+      `
+        <div class="boarding-pass">
+          <div class="bp-header">
+            <span class="bp-header-title">空旅・SoraTabi BOARDING PASS${state.airline ? ` · ${escapeHtml(state.airline)}` : ''}</span>
+            <span class="bp-status-pill" style="color:${stMeta.color}">${escapeHtml(statusLabel)}</span>
+          </div>
+          <div class="bp-body">
+            <div class="bp-route">
+              <div class="bp-place">
+                <div class="bp-place-label">出發起點</div>
+                <div class="bp-place-name">${escapeHtml(stopA.name)}</div>
+              </div>
+              <div class="bp-plane-divider">✈️</div>
+              <div class="bp-place" style="text-align:right;">
+                <div class="bp-place-label">到達目的地</div>
+                <div class="bp-place-name">${escapeHtml(stopB.name)}</div>
+              </div>
+            </div>
+
+            <div class="bp-tear-line"></div>
+
+            <div class="bp-info-grid">
+              <div class="bp-info-cell">
+                <div class="bp-info-label">航班編號</div>
+                <div class="bp-info-val">${escapeHtml(cleanCode || '—')}</div>
+              </div>
+              <div class="bp-info-cell">
+                <div class="bp-info-label">出發航廈</div>
+                <div class="bp-info-val">${escapeHtml(state.terminal || '—')}</div>
+              </div>
+              <div class="bp-info-cell">
+                <div class="bp-info-label">登機口 Gate</div>
+                <div class="bp-info-val" style="color:var(--coral);">${escapeHtml(state.gate || '—')}</div>
+              </div>
+              <div class="bp-info-cell">
+                <div class="bp-info-label">座位 / 行李</div>
+                <div class="bp-info-val">${escapeHtml([state.seat, state.baggage ? `盤${state.baggage}` : ''].filter(Boolean).join('·') || '—')}</div>
+              </div>
+            </div>
+            ${updatedText ? `<div style="margin-top:8px;font-size:11px;color:var(--text-muted);text-align:right;">${state.liveSource ? '實時更新' : '上次儲存'}：${escapeHtml(updatedText)}</div>` : ''}
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label">航班編號（輸入後即可一鍵查詢免費實時動態）</label>
+          <div style="display:flex;gap:8px;">
+            <input class="form-input" id="bp-flight-code" value="${escapeHtml(state.code)}" placeholder="例如：AY531、CX548、UO624" style="text-transform:uppercase;font-weight:800;" />
+            <button type="button" class="btn btn-sky btn-sm" id="btn-fetch-live-flight" ${isFetching ? 'disabled' : ''}>
+              <span class="icon icon-sm">${ICONS.refresh}</span>${isFetching ? '查詢中...' : 'App 內直查'}
+            </button>
+          </div>
+          ${liveError ? `<div style="font-size:12px;color:var(--danger);font-weight:600;margin-top:5px;">⚠️ ${escapeHtml(liveError)}</div>` : ''}
+        </div>
+
+        ${freeLinks.length > 0 ? `
+          <div style="margin-bottom:12px;">
+            <div class="form-label" style="margin-bottom:6px;">免費即時查詢（免 Key · 一鍵睇延誤、取消、航廈、登機口）</div>
+            <div class="flight-lookup-grid">
+              ${freeLinks
+                .map(
+                  (lk) => `
+                  <a class="flight-lookup-card" href="${lk.url}" target="_blank" rel="noopener" style="--provider-color:${lk.color}">
+                    <span style="font-size:18px;">${lk.emoji}</span>
+                    <span>${escapeHtml(lk.name)} ↗</span>
+                    <span class="flight-lookup-sub">${escapeHtml(lk.subtitle)}</span>
+                  </a>`
+                )
+                .join('')}
+            </div>
+          </div>
+        ` : `<div class="info-callout">請先輸入上方航班編號（例如 <strong>AY531</strong> 或 <strong>CX548</strong>），即會出現免費一鍵實時航班查詢掣！</div>`}
+
+        <details ${!savedKey && liveError ? 'open' : ''} style="margin-bottom:14px;font-size:12px;background:var(--bg-app);border:1.5px solid var(--border);border-radius:12px;padding:9px 12px;">
+          <summary style="cursor:pointer;font-weight:700;color:var(--text-primary);">
+            ⚙️ 選配：設定免費 AviationStack Key（免信用卡，每月 100 次 App 內直查登機口）
+          </summary>
+          <div style="margin-top:8px;color:var(--text-secondary);line-height:1.6;">
+            前往 <a href="https://aviationstack.com/product" target="_blank" rel="noopener">aviationstack.com</a> 選擇 <strong>Free Plan（免費、無需信用卡）</strong> 註冊取得 API Access Key，貼入下方即可喺 Vercel 上線版直接按「App 內直查」自動拉取延誤／取消／登機口：
+            <div style="display:flex;gap:6px;margin-top:7px;">
+              <input class="form-input" id="input-aviation-key" type="password" value="${escapeHtml(savedKey)}" placeholder="貼入免費 AviationStack Access Key..." />
+              <button type="button" class="btn btn-sm btn-primary" id="btn-save-aviation-key">儲存 Key</button>
+            </div>
+          </div>
+        </details>
+
+        <form id="bp-details-form">
+          <div class="form-label" style="margin-bottom:7px;">登機證資料記錄（離線到機場一眼睇晒）</div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label">航班狀態</label>
+              <select class="form-select" name="status">${statusOpts}</select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">延誤分鐘（如有）</label>
+              <input class="form-input" name="delayMinutes" type="number" min="0" step="1" value="${state.delayMinutes || ''}" placeholder="例如：20" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">出發航廈 (Terminal)</label>
+              <input class="form-input" name="terminal" value="${escapeHtml(state.terminal)}" placeholder="例如：T2" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">登機口 (Gate)</label>
+              <input class="form-input" name="gate" value="${escapeHtml(state.gate)}" placeholder="例如：29" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">座位編號 (Seat)</label>
+              <input class="form-input" name="seat" value="${escapeHtml(state.seat)}" placeholder="例如：12A" />
+            </div>
+            <div class="form-field">
+              <label class="form-label">到達行李轉盤</label>
+              <input class="form-input" name="baggage" value="${escapeHtml(state.baggage)}" placeholder="例如：3" />
+            </div>
+          </div>
+        </form>
+      `,
+      `
+        <button class="btn" id="btn-cancel-bp">關閉</button>
+        <button class="btn btn-primary" id="btn-save-bp">儲存登機證</button>
+      `
+    );
+
+    const codeInput = document.getElementById('bp-flight-code');
+    const form = document.getElementById('bp-details-form');
+
+    const syncFormIntoState = () => {
+      state.code = (codeInput?.value || '').trim().toUpperCase();
+      if (form) {
+        state.status = form.status.value;
+        state.delayMinutes = Number(form.delayMinutes.value) || 0;
+        state.terminal = form.terminal.value.trim();
+        state.gate = form.gate.value.trim();
+        state.seat = form.seat.value.trim();
+        state.baggage = form.baggage.value.trim();
+      }
+    };
+
+    codeInput?.addEventListener('change', () => {
+      syncFormIntoState();
+      renderModal();
+    });
+
+    document.getElementById('btn-save-aviation-key')?.addEventListener('click', () => {
+      const k = document.getElementById('input-aviation-key')?.value.trim() || '';
+      store.setAviationStackApiKey(k);
+      liveError = '';
+      showToast(k ? '已儲存免費 AviationStack Key！' : '已清除 AviationStack Key');
+      renderModal();
+    });
+
+    document.getElementById('btn-fetch-live-flight')?.addEventListener('click', async () => {
+      syncFormIntoState();
+      const flightCode = state.code.replace(/\s+/g, '');
+      if (!flightCode) {
+        liveError = '請先輸入航班編號（例如 AY531、CX548）';
+        renderModal();
+        return;
+      }
+      const key = store.settings.aviationStackApiKey || '';
+      if (!key) {
+        liveError = '如要 App 內自動抓取，請先喺下面貼入免費 AviationStack Key；或者直接按上面「🔍 Google 實時航班」免 Key 查詢！';
+        renderModal();
+        return;
+      }
+
+      isFetching = true;
+      liveError = '';
+      renderModal();
+
+      try {
+        const resp = await fetch(`/api/flight?flight=${encodeURIComponent(flightCode)}&key=${encodeURIComponent(key)}`);
+        const contentType = resp.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error('App 內直查需要喺 Vercel 上線網址（soratabi-mu.vercel.app）使用；本地測試可直接按上面「🔍 Google 實時航班」查詢！');
+        }
+        const data = await resp.json();
+        if (!resp.ok || data.error) {
+          throw new Error(data.error || '查詢失敗');
+        }
+
+        state = {
+          ...state,
+          code: data.flightIata || flightCode,
+          airline: data.airline || state.airline,
+          status: data.status || 'scheduled',
+          delayMinutes: Number(data.delayMinutes) || 0,
+          terminal: data.departure?.terminal || state.terminal,
+          gate: data.departure?.gate || state.gate,
+          baggage: data.arrival?.baggage || state.baggage,
+          depScheduled: data.departure?.scheduled || '',
+          arrScheduled: data.arrival?.scheduled || '',
+          updatedAt: data.fetchedAt || new Date().toISOString(),
+          liveSource: true,
+        };
+        store.updateStopFlightInfo(stopA.id, state);
+        showToast(`已更新 ${state.code} 實時航班狀態！`);
+      } catch (err) {
+        liveError = err.message || '暫時無法取得實時航班資料';
+      } finally {
+        isFetching = false;
+        renderModal();
+      }
+    });
+
+    document.getElementById('btn-cancel-bp')?.addEventListener('click', closeModal);
+    document.getElementById('btn-save-bp')?.addEventListener('click', () => {
+      syncFormIntoState();
+      state.updatedAt = new Date().toISOString();
+      store.updateStopFlightInfo(stopA.id, state);
+      closeModal();
+      showToast('已儲存登機證與航班資料 ✈️');
+    });
+  };
+
+  renderModal();
+}
+
+// 8. Third-Party Map Picker Modal (Single Place)
 function openPlaceNavModal(stop) {
   const providers = buildThirdPartyPlaceOptions(stop);
   openModal(

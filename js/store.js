@@ -54,6 +54,7 @@ class TripStore {
   _loadSettings() {
     const defaults = {
       googleMapsApiKey: '',
+      aviationStackApiKey: '',
       preferredMapView: 'interactive', // 'interactive' | 'embed'
       theme: 'light', // 'light' | 'dark'
       homeCurrency: 'MOP',
@@ -187,6 +188,11 @@ class TripStore {
   // --- Settings ---
   setGoogleMapsApiKey(key) {
     this.settings.googleMapsApiKey = (key || '').trim();
+    this._emit('settings');
+  }
+
+  setAviationStackApiKey(key) {
+    this.settings.aviationStackApiKey = (key || '').trim();
     this._emit('settings');
   }
 
@@ -372,6 +378,7 @@ class TripStore {
       transportToNext: normalizeTransportMode(stopData.transportToNext || 'subway'),
       customTransitMinutes: Number(stopData.customTransitMinutes) > 0 ? Number(stopData.customTransitMinutes) : null,
       customTransitNote: (stopData.customTransitNote || '').trim(),
+      flightInfo: stopData.flightInfo || null,
       url: (stopData.url || '').trim(),
     };
     trip.days[dayIndex].stops.push(stop);
@@ -455,6 +462,22 @@ class TripStore {
         if (transportToNext) stop.transportToNext = normalizeTransportMode(transportToNext);
         stop.customTransitMinutes = Number(customTransitMinutes) > 0 ? Math.round(Number(customTransitMinutes)) : null;
         stop.customTransitNote = (customTransitNote || '').trim();
+        this._emit('stops');
+        return;
+      }
+    }
+  }
+
+  updateStopFlightInfo(stopId, flightInfo) {
+    const trip = this.getActiveTrip();
+    if (!trip) return;
+    for (const day of trip.days) {
+      const stop = day.stops.find((s) => s.id === stopId);
+      if (stop) {
+        stop.flightInfo = flightInfo ? { ...flightInfo } : null;
+        if (flightInfo?.code && !stop.customTransitNote) {
+          stop.customTransitNote = flightInfo.code;
+        }
         this._emit('stops');
         return;
       }
